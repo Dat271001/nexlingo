@@ -13,7 +13,7 @@ import '../../app/router/navigation_capture.dart';
 void main() {
   setUpAll(loadNavigationCaptureFonts);
   testWidgets(
-    'iOS pill edge approaches indicator without moving hit targets into inset',
+    'iOS tabs center within a compact pill and preserve its bottom position',
     (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -34,12 +34,22 @@ void main() {
         ),
       );
       final bottom = tester.getRect(find.byType(Scaffold)).bottom;
+      final surface = tester.getRect(
+        find.byKey(const Key('appShellNavSurface')),
+      );
+      expect(surface.bottom, bottom - 26);
+      expect(surface.height, 56);
+      for (var index = 0; index < 2; index++) {
+        final item = tester.getRect(find.byKey(Key('appShellNavItem-$index')));
+        expect(item.height, greaterThanOrEqualTo(48));
+        expect(item.center.dy, closeTo(surface.center.dy, .01));
+      }
       expect(
-        tester.getRect(find.byKey(const Key('appShellNavSurface'))).bottom,
-        greaterThan(bottom - 34),
+        tester.getCenter(find.byKey(const Key('appShellNavIndicator'))).dy,
+        closeTo(surface.center.dy, .01),
       );
       expect(
-        tester.getRect(find.byKey(const Key('appShellNavItem-0'))).bottom,
+        tester.getBottomLeft(find.text('Home')).dy,
         lessThanOrEqualTo(bottom - 34),
       );
     },

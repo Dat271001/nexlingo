@@ -55,10 +55,20 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(find.textContaining('Course description'), findsNothing);
+      final title = tester.widget<Text>(find.text('Long course title ' * 12));
+      expect(title.maxLines, 1);
+      expect(title.overflow, TextOverflow.ellipsis);
       expect(
         tester.getSize(find.byKey(const ValueKey('catalogCta-1'))),
         tester.getSize(find.byKey(const ValueKey('catalogCta-2'))),
       );
+      if (scale == 1) {
+        expect(
+          tester.getSize(find.byKey(const ValueKey('catalogCta-1'))).height,
+          lessThan(280),
+        );
+      }
       expect(tester.takeException(), isNull);
     });
   }

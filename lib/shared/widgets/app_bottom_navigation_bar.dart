@@ -47,8 +47,8 @@ final class AppBottomNavigationBar extends StatelessWidget {
       fontWeight: FontWeight.w600,
       height: 1.15,
     );
-    // Only the pill's decorative edge may extend into the home-indicator inset.
-    // The buttons stay entirely above it.
+    // Keep the floating edge position independent of the pill's inner layout.
+    // Symmetric padding centers both the selected capsule and every tab.
     final ios = theme.platform == TargetPlatform.iOS;
     final inset = MediaQuery.paddingOf(context).bottom;
     final edge = ios ? math.min(inset, AppSpacing.space2.toDouble()) : 0.0;
@@ -84,12 +84,7 @@ final class AppBottomNavigationBar extends StatelessWidget {
               ),
               clipBehavior: Clip.antiAlias,
               child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.space1,
-                  3,
-                  AppSpacing.space1,
-                  3 + edge,
-                ),
+                padding: const EdgeInsets.all(AppSpacing.space1),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final width = constraints.maxWidth / items.length;
