@@ -515,7 +515,10 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
   }
 
   Future<void> start(int scenarioId) async {
-    if (_busy ||
+    if (!_alive ||
+        _suspended ||
+        _busy ||
+        _reconciling ||
         !_initialized ||
         state.session != null ||
         _switching ||
@@ -1756,11 +1759,10 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     }
   }
 
-  bool get canEnd =>
+  bool get _canRequestEnd =>
       _entry != null &&
       _entry!.sessionId == state.session?.id &&
       !_busy &&
-      !_reconciling &&
       _alive &&
       !_suspended &&
       !_entry!.unresolvedInput &&
@@ -1768,11 +1770,19 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
       !_entry!.pendingEnd &&
       state.session?.canEvaluateAndEndSession == true;
 
-  Future<void> endSession() async {
-    if (_entry == null || !canEnd) return;
+  bool get canEnd => _canRequestEnd && !_reconciling;
+
+  bool get canDiscardUntouchedSession =>
+      _canRequestEnd && _canEndWithoutStudentTurns;
+
+  Future<void> endSession({bool discardUntouched = false}) async {
+    if (!(discardUntouched ? canDiscardUntouchedSession : canEnd)) return;
     _busy = true;
     try {
       await _disconnect();
+      // A read-only report refresh must not keep a greeting-only exit stuck.
+      // _disconnect invalidates its generation before transport cancellation.
+      if (discardUntouched) _repository.cancelPendingRequests();
       if (!_alive || _entry?.sessionId == null) return;
       await _endRequest();
     } finally {

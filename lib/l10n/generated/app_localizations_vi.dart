@@ -9,6 +9,17 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get classroomLiveHistory => 'Lịch sử';
+
+  @override
+  String get classroomLiveHistoryEmpty =>
+      'Chưa có buổi học trực tuyến đã kết thúc.';
+
+  @override
+  String get classroomNoUpcomingLiveSessions =>
+      'Chưa có buổi học trực tuyến sắp tới.';
+
+  @override
   String get vocabProficient => 'Thành thạo';
 
   @override

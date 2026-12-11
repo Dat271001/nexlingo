@@ -134,7 +134,7 @@ void main() {
         Colors.white,
       );
       expect(find.byType(NexLingoArtisticAppBarBackground), findsOneWidget);
-      expect(tester.getSize(find.byKey(const Key('classroomTabs'))).height, 48);
+
       tester
           .state<NestedScrollViewState>(find.byType(NestedScrollView))
           .outerController
@@ -146,6 +146,7 @@ void main() {
                 .maxScrollExtent,
           );
       await tester.pumpAndSettle();
+      expect(tester.getSize(find.byKey(const Key('classroomTabs'))).height, 48);
       expect(
         tester.getSize(find.byKey(const Key('assignmentStatusMenu'))).height,
         greaterThanOrEqualTo(48),

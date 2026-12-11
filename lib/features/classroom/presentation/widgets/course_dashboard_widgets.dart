@@ -588,46 +588,75 @@ final class CatalogCourseItem extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (item.thumbnailUrl != null) ...[
-                    AppNetworkImage(
-                      url: item.thumbnailUrl,
-                      width: double.infinity,
-                      height: compact ? 128 : 160,
-                      borderRadius: BorderRadius.circular(AppRadius.medium),
+                  SizedBox(
+                    height: compact ? 128 : 160,
+                    child: item.thumbnailUrl != null
+                        ? AppNetworkImage(
+                            url: item.thumbnailUrl,
+                            width: double.infinity,
+                            height: compact ? 128 : 160,
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.medium,
+                            ),
+                          )
+                        : DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: colors.primaryContainer,
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.medium,
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.auto_stories_outlined,
+                              color: colors.onPrimaryContainer,
+                              size: 40,
+                            ),
+                          ),
+                  ),
+                  const SizedBox(height: AppSpacing.space3),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight:
+                          (MediaQuery.textScalerOf(context).scale(
+                                        theme.textTheme.labelMedium!.fontSize!,
+                                      ) *
+                                      (theme.textTheme.labelMedium!.height ??
+                                          1.4) +
+                                  8)
+                              .clamp(28, double.infinity),
                     ),
-                    const SizedBox(height: AppSpacing.space3),
-                  ],
-                  Row(
-                    children: [
-                      if (course.cefrTarget?.isNotEmpty == true)
-                        _CourseBadge(label: course.cefrTarget!)
-                      else
-                        Icon(
-                          Icons.auto_stories_outlined,
-                          size: 24,
-                          color: colors.primary,
-                        ),
-                      const Spacer(),
-                      ExcludeSemantics(
-                        child: SizedBox.square(
-                          dimension: 28,
-                          child: busy
-                              ? const Padding(
-                                  padding: EdgeInsets.all(4),
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
+                    child: Row(
+                      children: [
+                        if (course.cefrTarget?.isNotEmpty == true)
+                          _CourseBadge(label: course.cefrTarget!)
+                        else
+                          Icon(
+                            Icons.auto_stories_outlined,
+                            size: 24,
+                            color: colors.primary,
+                          ),
+                        const Spacer(),
+                        ExcludeSemantics(
+                          child: SizedBox.square(
+                            dimension: 28,
+                            child: busy
+                                ? const Padding(
+                                    padding: EdgeInsets.all(4),
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 22,
+                                    color: action == null
+                                        ? colors.onSurfaceVariant
+                                        : colors.primary,
                                   ),
-                                )
-                              : Icon(
-                                  Icons.arrow_forward_rounded,
-                                  size: 22,
-                                  color: action == null
-                                      ? colors.onSurfaceVariant
-                                      : colors.primary,
-                                ),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.space3),
                   _CourseSummary(
@@ -650,20 +679,19 @@ final class CatalogCourseItem extends StatelessWidget {
                         ),
                     ],
                   ),
-                  if (item.ctaAction != 'REQUEST_ENROLLMENT') ...[
-                    const SizedBox(height: AppSpacing.space3),
-                    Padding(
-                      padding: actionPadding,
-                      child: Text(
-                        label,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: action == null
-                              ? colors.onSurfaceVariant
-                              : colors.primary,
-                        ),
+                  const SizedBox(height: AppSpacing.space3),
+                  Padding(
+                    padding: actionPadding,
+                    child: _CatalogTextSlot(
+                      text: item.ctaAction == 'REQUEST_ENROLLMENT' ? '' : label,
+                      lines: 2,
+                      style: theme.textTheme.labelMedium!.copyWith(
+                        color: action == null
+                            ? colors.onSurfaceVariant
+                            : colors.primary,
                       ),
                     ),
-                  ],
+                  ),
                 ],
               ),
             ),
@@ -792,35 +820,43 @@ final class _CourseSummary extends StatelessWidget {
     final summary = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          name,
-          style: theme.textTheme.titleMedium?.copyWith(
+        _CatalogTextSlot(
+          text: name,
+          lines: 2,
+          style: theme.textTheme.titleMedium!.copyWith(
             fontWeight: FontWeight.w700,
           ),
         ),
-        if (teacher?.isNotEmpty == true) ...[
-          const SizedBox(height: 6),
-          Text(
-            '${context.l10n.classroomTeacher}: $teacher',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+        const SizedBox(height: 6),
+        _CatalogTextSlot(
+          text: teacher?.isNotEmpty == true
+              ? '${context.l10n.classroomTeacher}: $teacher'
+              : '',
+          lines: 2,
+          style: theme.textTheme.bodySmall!.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
           ),
-        ],
-        if (description?.isNotEmpty == true) ...[
-          const SizedBox(height: 8),
-          Text(
-            description!,
-            maxLines: 3,
+        ),
+        const SizedBox(height: 8),
+        _CatalogTextSlot(
+          text: description ?? '',
+          lines: 3,
+          style: theme.textTheme.bodySmall!.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height:
+              MediaQuery.textScalerOf(
+                    context,
+                  ).scale(theme.textTheme.labelMedium!.fontSize!) *
+                  (theme.textTheme.labelMedium!.height ?? 1.4) *
+                  2 +
+              8,
+          child: DefaultTextStyle.merge(
+            maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-        if (metadata.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          DefaultTextStyle.merge(
             style: theme.textTheme.labelMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -831,11 +867,39 @@ final class _CourseSummary extends StatelessWidget {
               children: metadata,
             ),
           ),
-        ],
+        ),
       ],
     );
     return summary;
   }
+}
+
+// Reserve the same text lines in each catalog card; the existing detail route
+// provides full text. Height follows accessibility scaling rather than pixels.
+final class _CatalogTextSlot extends StatelessWidget {
+  const _CatalogTextSlot({
+    required this.text,
+    required this.lines,
+    required this.style,
+  });
+  final String text;
+  final int lines;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height:
+        MediaQuery.textScalerOf(context).scale(style.fontSize ?? 14) *
+            (style.height ?? 1.4) *
+            lines +
+        2,
+    child: Text(
+      text,
+      maxLines: lines,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    ),
+  );
 }
 
 final class _CourseBadge extends StatelessWidget {

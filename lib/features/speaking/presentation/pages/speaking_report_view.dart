@@ -69,22 +69,6 @@ final class SpeakingReportView extends StatelessWidget {
             ),
           ],
         ),
-        _ScoreRow(
-          children: [
-            _ScoreCard(
-              key: const Key('speakingFluencyScore'),
-              icon: Icons.graphic_eq_rounded,
-              label: l.speakingFluencyScore,
-              value: session.fluencyScore,
-            ),
-            _ScoreCard(
-              key: const Key('speakingIntonationScore'),
-              icon: Icons.multitrack_audio_rounded,
-              label: l.speakingIntonationScore,
-              value: session.intonationScore,
-            ),
-          ],
-        ),
         for (final criterion
             in evaluation?.criteria ?? const <SpeakingCriterion>[])
           _ReportCard(
