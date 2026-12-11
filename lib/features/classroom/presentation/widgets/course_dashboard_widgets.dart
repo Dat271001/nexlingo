@@ -589,12 +589,12 @@ final class CatalogCourseItem extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SizedBox(
-                    height: compact ? 128 : 160,
+                    height: compact ? 88 : 104,
                     child: item.thumbnailUrl != null
                         ? AppNetworkImage(
                             url: item.thumbnailUrl,
                             width: double.infinity,
-                            height: compact ? 128 : 160,
+                            height: compact ? 88 : 104,
                             borderRadius: BorderRadius.circular(
                               AppRadius.medium,
                             ),
@@ -613,7 +613,7 @@ final class CatalogCourseItem extends StatelessWidget {
                             ),
                           ),
                   ),
-                  const SizedBox(height: AppSpacing.space3),
+                  const SizedBox(height: AppSpacing.space2),
                   ConstrainedBox(
                     constraints: BoxConstraints(
                       minHeight:
@@ -658,11 +658,10 @@ final class CatalogCourseItem extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.space3),
+                  const SizedBox(height: AppSpacing.space2),
                   _CourseSummary(
                     name: course.name,
                     teacher: course.teacherName,
-                    description: course.description,
                     metadata: [
                       if (course.requiredPlan != null &&
                           course.requiredPlan != 'BASIC')
@@ -677,20 +676,19 @@ final class CatalogCourseItem extends StatelessWidget {
                               ? l.classroomFull
                               : l.classroomSeatsLeft(course.seatsLeft!),
                         ),
+                      if (item.ctaAction != 'REQUEST_ENROLLMENT')
+                        Padding(
+                          padding: actionPadding,
+                          child: Text(
+                            label,
+                            style: theme.textTheme.labelMedium!.copyWith(
+                              color: action == null
+                                  ? colors.onSurfaceVariant
+                                  : colors.primary,
+                            ),
+                          ),
+                        ),
                     ],
-                  ),
-                  const SizedBox(height: AppSpacing.space3),
-                  Padding(
-                    padding: actionPadding,
-                    child: _CatalogTextSlot(
-                      text: item.ctaAction == 'REQUEST_ENROLLMENT' ? '' : label,
-                      lines: 2,
-                      style: theme.textTheme.labelMedium!.copyWith(
-                        color: action == null
-                            ? colors.onSurfaceVariant
-                            : colors.primary,
-                      ),
-                    ),
                   ),
                 ],
               ),
@@ -808,10 +806,9 @@ final class _CourseSummary extends StatelessWidget {
     required this.name,
     required this.metadata,
     this.teacher,
-    this.description,
   });
   final String name;
-  final String? teacher, description;
+  final String? teacher;
   final List<Widget> metadata;
 
   @override
@@ -822,7 +819,7 @@ final class _CourseSummary extends StatelessWidget {
       children: [
         _CatalogTextSlot(
           text: name,
-          lines: 2,
+          lines: 1,
           style: theme.textTheme.titleMedium!.copyWith(
             fontWeight: FontWeight.w700,
           ),
@@ -832,39 +829,32 @@ final class _CourseSummary extends StatelessWidget {
           text: teacher?.isNotEmpty == true
               ? '${context.l10n.classroomTeacher}: $teacher'
               : '',
-          lines: 2,
+          lines: 1,
           style: theme.textTheme.bodySmall!.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 8),
-        _CatalogTextSlot(
-          text: description ?? '',
-          lines: 3,
-          style: theme.textTheme.bodySmall!.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
         SizedBox(
           height:
               MediaQuery.textScalerOf(
                     context,
                   ).scale(theme.textTheme.labelMedium!.fontSize!) *
-                  (theme.textTheme.labelMedium!.height ?? 1.4) *
-                  2 +
-              8,
+                  (theme.textTheme.labelMedium!.height ?? 1.4) +
+              2,
           child: DefaultTextStyle.merge(
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.labelMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
-            child: Wrap(
-              spacing: 10,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: metadata,
+            child: Row(
+              children: [
+                for (var i = 0; i < metadata.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 10),
+                  Flexible(child: metadata[i]),
+                ],
+              ],
             ),
           ),
         ),
