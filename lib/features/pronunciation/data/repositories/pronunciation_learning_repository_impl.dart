@@ -56,7 +56,8 @@ final class PronunciationLearningRepositoryImpl
   int? _personalRevision;
   final PronunciationLearningRemoteDataSource _remoteDataSource;
   final PronunciationTtsTempFileStore _ttsTempFileStore;
-  final Map<int, IpaPhonemeDetail> _detailCache = {};
+  final _detailCache = <int, Future<Result<IpaPhonemeDetail>>>{};
+  int? _detailRevision;
   final Map<int, IpaPracticeHistoryPage> _historyCache = {};
   List<IpaBookmark>? _bookmarksCache;
   IpaMasterySummary? _masteryCache;
@@ -75,34 +76,55 @@ final class PronunciationLearningRepositoryImpl
 
   @override
   Future<Result<IpaPhonemeDetail>> getPhonemeDetail(int id) {
-    final cached = _detailCache[id];
-    if (cached != null) return Future.value(Result.success(cached));
-    return _mapCall(() async {
-      final value = await _remoteDataSource.getPhonemeDetail(id);
-      final dto = _data(value.success, value.data, value.message);
-      final result = IpaPhonemeDetail(
-        phoneme: _phoneme(
-          IpaPhonemeResponseDto(
-            id: dto.id,
-            symbol: dto.symbol,
-            phonemeType: dto.phonemeType,
-            nameVi: dto.nameVi,
-            audioMaleUrl: dto.audioMaleUrl,
-            audioFemaleUrl: dto.audioFemaleUrl,
-            isCommonVnError: dto.isCommonVnError,
-            cefrIntroLevel: dto.cefrIntroLevel,
-          ),
-        ),
-        examples: (dto.exampleWords ?? const <IpaExampleWordResponseDto>[])
-            .map(_exampleWord)
-            .toList(growable: false),
-        videoMouthUrl: dto.videoMouthUrl,
-        pronunciationTip: dto.pronunciationTipVi == null
-            ? null
-            : BackendLocalizedText(vi: dto.pronunciationTipVi),
-      );
-      _detailCache[id] = result;
-      return result;
+    final revision = _tokens.sessionRevision;
+    if (_detailRevision != revision) {
+      _detailRevision = revision;
+      _detailCache.clear();
+    }
+    return _detailCache.putIfAbsent(id, () {
+      late final Future<Result<IpaPhonemeDetail>> pending;
+      pending =
+          _mapCall(() async {
+            final value = await _remoteDataSource.getPhonemeDetail(id);
+            if (_tokens.sessionRevision != revision) {
+              throw const AppFailure(
+                code: AppErrorCode.unauthorized,
+                message: 'Session changed.',
+              );
+            }
+            final dto = _data(value.success, value.data, value.message);
+            final result = IpaPhonemeDetail(
+              phoneme: _phoneme(
+                IpaPhonemeResponseDto(
+                  id: dto.id,
+                  symbol: dto.symbol,
+                  phonemeType: dto.phonemeType,
+                  nameVi: dto.nameVi,
+                  audioMaleUrl: dto.audioMaleUrl,
+                  audioFemaleUrl: dto.audioFemaleUrl,
+                  isCommonVnError: dto.isCommonVnError,
+                  cefrIntroLevel: dto.cefrIntroLevel,
+                ),
+              ),
+              examples:
+                  (dto.exampleWords ?? const <IpaExampleWordResponseDto>[])
+                      .map(_exampleWord)
+                      .toList(growable: false),
+              audioMaleTtsUrl: _resolveBackendUrl(dto.audioMaleTtsUrl),
+              audioFemaleTtsUrl: _resolveBackendUrl(dto.audioFemaleTtsUrl),
+              videoMouthUrl: dto.videoMouthUrl,
+              pronunciationTip: dto.pronunciationTipVi == null
+                  ? null
+                  : BackendLocalizedText(vi: dto.pronunciationTipVi),
+            );
+            return result;
+          }).then((result) {
+            if (result.isFailure && identical(_detailCache[id], pending)) {
+              _detailCache.remove(id);
+            }
+            return result;
+          });
+      return pending;
     });
   }
 
@@ -449,13 +471,19 @@ final class PronunciationLearningRepositoryImpl
                 ? protectedCandidate
                 : '/$protectedCandidate',
           );
-    final queryText = _usableUrl(ttsUri?.queryParameters['text']);
+    final Map<String, String>? parameters;
+    try {
+      parameters = ttsUri?.queryParameters;
+    } on FormatException {
+      return const Result.success(PlayableAudioSource.unavailable());
+    }
+    final queryText = _usableUrl(parameters?['text']);
     final text = queryText ?? _usableUrl(request.text);
     if (text == null) {
       return const Result.success(PlayableAudioSource.unavailable());
     }
-    final queryType = _usableUrl(ttsUri?.queryParameters['type']);
-    final queryVoice = _usableUrl(ttsUri?.queryParameters['voice']);
+    final queryType = _usableUrl(parameters?['type']);
+    final queryVoice = _usableUrl(parameters?['voice']);
     final resolvedVoice =
         queryVoice?.toUpperCase() ??
         (request.voice == PronunciationAudioVoice.male ? 'MALE' : 'FEMALE');
@@ -660,8 +688,8 @@ final class PronunciationLearningRepositoryImpl
     type: IpaPhonemeTypeValue.fromRaw(dto.phonemeType),
     name: BackendLocalizedText(vi: dto.nameVi),
     isCommonVietnameseError: dto.isCommonVnError,
-    audioMaleUrl: dto.audioMaleUrl,
-    audioFemaleUrl: dto.audioFemaleUrl,
+    audioMaleUrl: _resolveBackendUrl(dto.audioMaleUrl),
+    audioFemaleUrl: _resolveBackendUrl(dto.audioFemaleUrl),
     cefrIntroLevel: dto.cefrIntroLevel == null
         ? null
         : IpaCefrLevelValue.fromRaw(dto.cefrIntroLevel),
@@ -671,8 +699,8 @@ final class PronunciationLearningRepositoryImpl
     id: _id(dto.id, 'example word'),
     word: dto.word,
     ipaTranscription: dto.ipaTranscription,
-    audioUrl: dto.audioUrl,
-    ttsUrl: dto.ttsUrl,
+    audioUrl: _resolveBackendUrl(dto.audioUrl),
+    ttsUrl: _resolveBackendUrl(dto.ttsUrl),
   );
 
   IpaPracticeHistoryItem _history(IpaPracticeHistoryResponseDto dto) =>
@@ -699,8 +727,8 @@ final class PronunciationLearningRepositoryImpl
         ? null
         : IpaPhonemeTypeValue.fromRaw(dto.phonemeType),
     name: dto.nameVi == null ? null : BackendLocalizedText(vi: dto.nameVi),
-    audioMaleUrl: dto.audioMaleUrl,
-    audioFemaleUrl: dto.audioFemaleUrl,
+    audioMaleUrl: _resolveBackendUrl(dto.audioMaleUrl),
+    audioFemaleUrl: _resolveBackendUrl(dto.audioFemaleUrl),
     isCommonVietnameseError: dto.isCommonVnError,
     cefrIntroLevel: dto.cefrIntroLevel == null
         ? null
@@ -829,26 +857,26 @@ final class PronunciationLearningRepositoryImpl
     final usable = _usableUrl(raw);
     if (usable == null) return null;
     final uri = Uri.tryParse(usable);
-    if (uri == null) return null;
+    if (uri == null ||
+        uri.userInfo.isNotEmpty ||
+        usable.contains(r'\') ||
+        RegExp(r'%(?![0-9a-fA-F]{2})').hasMatch(usable)) {
+      return null;
+    }
     if (uri.hasScheme) {
+      if (uri.host.isEmpty || uri.host.contains('%')) return null;
       final scheme = uri.scheme.toLowerCase();
       return scheme == 'http' || scheme == 'https' ? usable : null;
     }
+    if (uri.hasAuthority || uri.path.isEmpty || uri.path == '/') return null;
     final baseRaw = _usableUrl(_networkConfig?.baseUrl);
     if (baseRaw == null) return null;
     final baseUri = Uri.tryParse(baseRaw);
     if (baseUri == null || !baseUri.hasScheme || baseUri.host.isEmpty) {
       return null;
     }
-    final origin = Uri(
-      scheme: baseUri.scheme,
-      userInfo: baseUri.userInfo.isEmpty ? null : baseUri.userInfo,
-      host: baseUri.host,
-      port: baseUri.hasPort ? baseUri.port : null,
-    );
-    final normalizedRelative = usable.startsWith('/') ? usable : '/$usable';
-    final relativeUri = Uri.tryParse(normalizedRelative);
-    if (relativeUri == null) return null;
-    return origin.resolveUri(relativeUri).toString();
+    if (baseUri.scheme != 'http' && baseUri.scheme != 'https') return null;
+    final path = usable.startsWith('/') ? usable : '/$usable';
+    return '${baseUri.origin}$path';
   }
 }

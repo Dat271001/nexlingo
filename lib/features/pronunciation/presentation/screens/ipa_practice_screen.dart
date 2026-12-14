@@ -280,7 +280,9 @@ final class _LoadedPracticeBody extends StatelessWidget {
             ),
             child: ListView(
               key: const Key('ipaPracticeLoaded'),
-              padding: ContentConstraints.pagePadding(info.width),
+              padding: ContentConstraints.pagePadding(
+                math.min(info.width, ContentConstraints.readableMaxWidth),
+              ),
               children: <Widget>[
                 _TargetPanel(phoneme: phoneme, target: target),
                 const IpaPracticeWave(),
@@ -717,9 +719,9 @@ final class _ResultActions extends StatelessWidget {
       audioActions: hasLocalRecording || example != null
           ? _PostRecordingAudioControls(state: state, example: example)
           : null,
-      onPracticeAgain: () {
-        unawaited(playbackCubit.stop());
-        bloc.add(const IpaPracticeTryAgainPressed());
+      onPracticeAgain: () async {
+        await playbackCubit.stop();
+        if (!bloc.isClosed) bloc.add(const IpaPracticeTryAgainPressed());
       },
       onDone: () {
         unawaited(playbackCubit.stop());
@@ -744,7 +746,7 @@ final class _PostRecordingAudioControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final bloc = context.read<IpaPracticeBloc>();
+    const recordingKey = 'practice-result-recording';
     final playbackCubit = context.read<PronunciationPlaybackCubit>();
     final hasLocalRecording = state.recordedAudio != null;
     final currentExample = example;
@@ -759,6 +761,7 @@ final class _PostRecordingAudioControls extends StatelessWidget {
 
     return BlocBuilder<PronunciationPlaybackCubit, PronunciationPlaybackState>(
       builder: (context, playbackState) {
+        final recordingActive = playbackState.activeKey == recordingKey;
         final isPlayingReference =
             playbackState.activeKey == refKey &&
             playbackState.status == PronunciationPlaybackStatus.playing;
@@ -770,16 +773,26 @@ final class _PostRecordingAudioControls extends StatelessWidget {
             ? OutlinedButton.icon(
                 key: const Key('ipaResultPlayUserRecordingButton'),
                 onPressed: () {
-                  unawaited(playbackCubit.stop());
-                  bloc.add(const IpaPracticePlayRecordingPressed());
+                  unawaited(
+                    recordingActive
+                        ? playbackCubit.stop()
+                        : playbackCubit.playRecording(
+                            recordingKey,
+                            state.recordedAudio!.filePath,
+                          ),
+                  );
                 },
                 icon: Icon(
-                  state.isPlayingResultRecording
+                  recordingActive &&
+                          playbackState.status ==
+                              PronunciationPlaybackStatus.playing
                       ? Icons.stop_circle_outlined
                       : Icons.graphic_eq_rounded,
                 ),
                 label: Text(
-                  state.isPlayingResultRecording
+                  recordingActive &&
+                          playbackState.status ==
+                              PronunciationPlaybackStatus.playing
                       ? l10n.ipaPracticeStopShort
                       : l10n.ipaResultPlayUserAudio,
                   textAlign: TextAlign.center,
@@ -792,9 +805,6 @@ final class _PostRecordingAudioControls extends StatelessWidget {
                 key: const Key('ipaResultPlayReferenceAudioButton'),
                 onPressed: hasReferenceAudio && !isLoadingReference
                     ? () {
-                        if (state.isPlayingResultRecording) {
-                          bloc.add(const IpaPracticePlayRecordingPressed());
-                        }
                         if (isPlayingReference) {
                           unawaited(playbackCubit.stop());
                         } else {

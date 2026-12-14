@@ -2162,6 +2162,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billingPending => 'Purchase is awaiting payment';
 
   @override
+  String get billingRestored => 'Your subscription has been restored.';
+
+  @override
   String get billingSuccess => 'Your plan has been updated.';
 
   @override
@@ -5024,10 +5027,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ipaPracticeDiscardDialogDiscard => 'Discard';
 
   @override
-  String get ipaAudioPlayMaleSample => 'Play male sample';
+  String get ipaAudioPlayMaleSample => 'American accent (US)';
 
   @override
-  String get ipaAudioPlayFemaleSample => 'Play female sample';
+  String get ipaAudioPlayFemaleSample => 'British accent (UK)';
 
   @override
   String get ipaAudioPlayExample => 'Play example';

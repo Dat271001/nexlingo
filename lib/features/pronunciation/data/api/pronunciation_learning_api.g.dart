@@ -357,7 +357,8 @@ class _PronunciationLearningApi implements PronunciationLearningApi {
       r'type': type,
       r'voice': voice,
     };
-    final _headers = <String, dynamic>{};
+    final _headers = <String, dynamic>{r'Accept': 'audio/mpeg'};
+    _headers.removeWhere((k, v) => v == null);
     const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<HttpResponse<List<int>>>(
       Options(

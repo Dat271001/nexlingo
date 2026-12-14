@@ -28,12 +28,16 @@ final class IpaPhonemeDetail {
   const IpaPhonemeDetail({
     required this.phoneme,
     required this.examples,
+    this.audioMaleTtsUrl,
+    this.audioFemaleTtsUrl,
     this.videoMouthUrl,
     this.pronunciationTip,
   });
 
   final IpaPhoneme phoneme;
   final List<IpaExampleWord> examples;
+  final String? audioMaleTtsUrl;
+  final String? audioFemaleTtsUrl;
   final String? videoMouthUrl;
   final BackendLocalizedText? pronunciationTip;
 }

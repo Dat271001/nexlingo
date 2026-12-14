@@ -97,6 +97,7 @@ final class FakePronunciationLearningRemoteDataSource
       <({int exampleWordId, MultipartFile audio})>[];
   int ttsStreamCalls = 0;
   String? lastTtsText;
+  String? lastTtsType;
   String? lastTtsVoice;
 
   @override
@@ -175,6 +176,7 @@ final class FakePronunciationLearningRemoteDataSource
   }) async {
     ttsStreamCalls++;
     lastTtsText = text;
+    lastTtsType = type;
     lastTtsVoice = voice;
     return ttsBytes;
   }
@@ -230,7 +232,7 @@ void main() {
     'relogin',
   ]) {
     test(
-      'personal caches are inaccessible after $transition; catalog stays shared',
+      'account-specific IPA examples and personal caches refresh after $transition',
       () async {
         final remote = personalRemote();
         final repository = PronunciationLearningRepositoryImpl(
@@ -283,7 +285,7 @@ void main() {
         );
         expect((await repository.getMastery()).dataOrNull!.totalPhonemes, 2);
         await repository.getPhonemeDetail(1);
-        expect(remote.detailCalls, 1);
+        expect(remote.detailCalls, 2);
       },
     );
   }
@@ -1193,6 +1195,75 @@ void main() {
   );
 
   test(
+    'detail shares in-flight fetch and maps all media from the configured origin',
+    () async {
+      const cdn = 'https://cdn.example/a%2Fb.mp3?sig=A%2BB';
+      const tts =
+          '/api/v1/ipa/phonemes/tts/stream?text=%CA%83&type=PHONEME&voice=MALE';
+      final remote = FakePronunciationLearningRemoteDataSource(
+        phonemes: const IpaPhonemeListEnvelopeDto(),
+        bookmark: const BooleanMapEnvelopeDto(),
+        detail: IpaPhonemeDetailEnvelopeDto(
+          success: true,
+          data: IpaPhonemeDetailResponseDto.fromJson({
+            'id': 8,
+            'symbol': 'ʃ',
+            'audioMaleUrl': '/audio/ipa/us/p08.wav',
+            'audioFemaleUrl': '/audio/ipa/uk/p08.mp3',
+            'audioMaleTtsUrl': tts,
+            'audioFemaleTtsUrl': tts.replaceFirst('MALE', 'FEMALE'),
+            'exampleWords': [
+              {'id': 1, 'audioUrl': cdn, 'ttsUrl': 'api/v1/example?text=ʃ%20a'},
+            ],
+          }),
+        ),
+      );
+      final repo = PronunciationLearningRepositoryImpl(
+        remoteDataSource: remote,
+        tokenManager: tokens,
+        networkConfig: const NetworkConfig(
+          baseUrl: 'https://test.example:8443/api/v1',
+        ),
+      );
+      final results = await Future.wait([
+        repo.getPhonemeDetail(8),
+        repo.getPhonemeDetail(8),
+      ]);
+      expect(remote.detailCalls, 1);
+      final detail = results.first.dataOrNull!;
+      const origin = 'https://test.example:8443';
+      expect(detail.phoneme.audioMaleUrl, '$origin/audio/ipa/us/p08.wav');
+      expect(detail.phoneme.audioFemaleUrl, '$origin/audio/ipa/uk/p08.mp3');
+      expect(detail.audioMaleTtsUrl, '$origin$tts');
+      expect(
+        detail.audioFemaleTtsUrl,
+        '$origin${tts.replaceFirst("MALE", "FEMALE")}',
+      );
+      expect(detail.examples.single.audioUrl, cdn);
+      expect(
+        detail.examples.single.ttsUrl,
+        '$origin/api/v1/example?text=ʃ%20a',
+      );
+      for (final url in [
+        '//other.test/path',
+        'https:///bad',
+        'file:///etc/file',
+        '/invalid%ZZ',
+        '',
+      ]) {
+        final result = await repo.prepareAudioSource(
+          PronunciationAudioRequest(
+            targetType: PronunciationAudioTargetType.exampleWord,
+            text: null,
+            directUrl: url,
+          ),
+        );
+        expect(result.dataOrNull?.isUnavailable, isTrue, reason: url);
+      }
+    },
+  );
+
+  test(
     'resolves relative reference URLs safely against baseUrl origin and routes protected relative TTS via stream API',
     () async {
       final remote = FakePronunciationLearningRemoteDataSource(
@@ -1250,6 +1321,23 @@ void main() {
       expect(remote.lastTtsText, 'ball');
       expect(remote.lastTtsVoice, 'FEMALE');
       await repository.releaseTemporaryAudio(relativeProtectedTts);
+
+      for (final voice in ['MALE', 'FEMALE']) {
+        final sample = (await repository.prepareAudioSource(
+          PronunciationAudioRequest(
+            targetType: PronunciationAudioTargetType.phoneme,
+            text: null,
+            directUrl:
+                'https://api.nexlingo.app/api/v1/ipa/phonemes/tts/stream?text=%C9%94%CB%90&type=PHONEME&voice=$voice',
+          ),
+        )).dataOrNull!;
+        expect(sample.isTemporaryFile, isTrue);
+        expect(remote.lastTtsText, 'ɔː');
+        expect(remote.lastTtsType, 'PHONEME');
+        expect(remote.lastTtsVoice, voice);
+        await repository.releaseTemporaryAudio(sample);
+      }
+      expect(remote.ttsStreamCalls, 3);
     },
   );
 

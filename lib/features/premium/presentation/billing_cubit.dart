@@ -17,7 +17,14 @@ enum BillingLoad {
 
 enum BillingAction { idle, restoring, launching, waiting, verifying, pending }
 
-enum BillingNotice { success, noPurchases, pending, canceled, inactive }
+enum BillingNotice {
+  success,
+  restored,
+  noPurchases,
+  pending,
+  canceled,
+  inactive,
+}
 
 final class BillingState {
   const BillingState({
@@ -135,6 +142,12 @@ final class BillingCubit extends Cubit<BillingState> {
   int _epoch = 0, _planRead = 0, _received = 0;
   bool _restoring = false, _loading = false, _restoreSucceeded = false;
   bool _backgroundRestore = false;
+  bool _explicitRestore = false;
+  bool _restoreVerified = false;
+  bool get _isApple => defaultTargetPlatform == TargetPlatform.iOS;
+  ({String product, int startedMs})? _checkout;
+  final _seenTransactions = <String>{};
+  Future<void>? _planRequest;
   final _queued = <String>{}, _failed = <String>{};
   final _verifiedPurchases = <String, StorePurchase>{};
   bool _active(int epoch) => !isClosed && _account != null && epoch == _epoch;
@@ -144,6 +157,10 @@ final class BillingCubit extends Cubit<BillingState> {
     _account = account;
     final epoch = ++_epoch;
     _planRead++;
+    _planRequest = null;
+    _checkout = null;
+    _seenTransactions.clear();
+    _explicitRestore = _restoreVerified = _backgroundRestore = false;
     _restoring = false;
     _loading = false;
     _restoreSucceeded = false;
@@ -188,7 +205,7 @@ final class BillingCubit extends Cubit<BillingState> {
       try {
         await _restore(epoch, silent: true);
       } finally {
-        _backgroundRestore = false;
+        if (_active(epoch)) _backgroundRestore = false;
       }
     } on Object catch (error) {
       if (_active(epoch)) _error(_problem(error), recovery: true);
@@ -198,14 +215,50 @@ final class BillingCubit extends Cubit<BillingState> {
   void _enqueue(List<StorePurchase> items, int epoch) {
     if (!_active(epoch)) return;
     for (final purchase in items) {
-      _received++;
-      final key =
-          '${purchase.productId}:${purchase.token}:${purchase.status == StorePurchaseStatus.pending ? 'pending' : 'final'}';
+      final identity = purchase.transactionId ?? purchase.token;
+      final status = purchase.status;
+      final phase = status == StorePurchaseStatus.restored
+          ? StorePurchaseStatus.purchased
+          : status;
+      // A restored StoreKit 2 update can precede one requiring finish().
+      // Only coalesce updates with the same completion obligation.
+      final key = _isApple
+          ? '${purchase.productId}:$identity:$phase:${purchase.needsCompletion}'
+          : '${purchase.productId}:${purchase.token}:${status == StorePurchaseStatus.pending ? 'pending' : 'final'}';
       if (!_queued.add(key)) continue;
+      _received++;
+      final restore = _explicitRestore;
+      final checkout = _checkout;
+      final fresh =
+          status == StorePurchaseStatus.purchased &&
+          !purchase.isRenewal &&
+          checkout != null &&
+          checkout.product == purchase.productId &&
+          (purchase.purchasedAtMs == null ||
+              purchase.purchasedAtMs! >= checkout.startedMs);
+      final first =
+          !_isApple ||
+          phase != StorePurchaseStatus.purchased ||
+          _seenTransactions.add(identity);
+      final interactive =
+          !_isApple ||
+          (fresh && first) ||
+          (checkout?.product == purchase.productId &&
+              (status == StorePurchaseStatus.pending ||
+                  status == StorePurchaseStatus.canceled ||
+                  status == StorePurchaseStatus.error));
+      if (_isApple && interactive && status != StorePurchaseStatus.pending) {
+        _checkout = null;
+      }
       _tail = _tail.then((_) async {
         if (!_active(epoch)) return;
         try {
-          await _process(purchase, epoch);
+          await _process(
+            purchase,
+            epoch,
+            interactive: interactive,
+            restore: restore,
+          );
         } finally {
           if (_active(epoch)) _queued.remove(key);
         }
@@ -213,10 +266,17 @@ final class BillingCubit extends Cubit<BillingState> {
     }
   }
 
-  Future<void> _process(StorePurchase purchase, int epoch) async {
+  Future<void> _process(
+    StorePurchase purchase,
+    int epoch, {
+    required bool interactive,
+    required bool restore,
+  }) async {
+    final silent = _isApple && !interactive && !restore;
     final key = '${purchase.productId}:${purchase.token}';
     switch (purchase.status) {
       case StorePurchaseStatus.pending:
+        if (silent) return;
         _notify(
           BillingNotice.pending,
           action: BillingAction.pending,
@@ -224,13 +284,14 @@ final class BillingCubit extends Cubit<BillingState> {
         );
         return;
       case StorePurchaseStatus.canceled:
+        if (silent) return;
         _notify(BillingNotice.canceled);
         return;
       case StorePurchaseStatus.error:
         _error(
           purchase.problem ?? BillingProblem.storeUnavailable,
           recovery: purchase.problem == BillingProblem.alreadyOwned,
-          storeCheckoutFailure: true,
+          storeCheckoutFailure: !_isApple,
           suppressFeedback: _backgroundRestore,
         );
         return;
@@ -262,10 +323,20 @@ final class BillingCubit extends Cubit<BillingState> {
         _verifiedPurchases.remove(purchase.productId);
         _failed.remove(key);
         if (entitlement.state == 'PENDING') {
-          _notify(BillingNotice.pending, action: BillingAction.pending);
+          if (silent) {
+            emit(state.copy(action: BillingAction.idle));
+          } else {
+            _notify(BillingNotice.pending, action: BillingAction.pending);
+          }
         } else {
           await _refreshPlan(epoch);
-          if (_active(epoch)) _notify(BillingNotice.inactive);
+          if (_active(epoch)) {
+            if (silent) {
+              emit(state.copy(action: BillingAction.idle));
+            } else {
+              _notify(BillingNotice.inactive);
+            }
+          }
         }
         return;
       }
@@ -279,9 +350,21 @@ final class BillingCubit extends Cubit<BillingState> {
       }
       if (!_active(epoch)) return;
       _failed.remove(key);
-      await _refreshPlan(epoch);
+      await _refreshPlan(epoch, afterVerification: true);
       if (!_active(epoch)) return;
-      _notify(BillingNotice.success);
+      if (interactive) {
+        _notify(BillingNotice.success);
+      } else {
+        if (restore) _restoreVerified = true;
+        emit(
+          state.copy(
+            action: _checkout == null
+                ? BillingAction.idle
+                : BillingAction.waiting,
+            recoveryRequired: _failed.isNotEmpty,
+          ),
+        );
+      }
     } on Object catch (error) {
       if (_active(epoch)) {
         _failed.add(key);
@@ -299,6 +382,7 @@ final class BillingCubit extends Cubit<BillingState> {
     _loading = true;
     final epoch = _epoch;
     if (_store.supported) emit(state.copy(load: BillingLoad.backend));
+    final planRead = _planRead;
     await _activation;
     if (!_active(epoch)) return;
     if (!_store.supported) {
@@ -312,7 +396,9 @@ final class BillingCubit extends Cubit<BillingState> {
       return;
     }
     try {
-      await _refreshPlan(epoch);
+      if (!_isApple || planRead == _planRead || state.plan == null) {
+        await _refreshPlan(epoch);
+      }
       if (!_active(epoch)) return;
       final catalog = _unwrap(await _repository.products());
       if (!_active(epoch)) return;
@@ -352,9 +438,16 @@ final class BillingCubit extends Cubit<BillingState> {
     }
   }
 
-  Future<void> _refreshPlan(int epoch) async {
+  Future<void> _refreshPlan(int epoch, {bool afterVerification = false}) {
+    if (afterVerification) _planRequest = null;
+    return _planRequest ??= _readPlan(epoch);
+  }
+
+  Future<void> _readPlan(int epoch) async {
     final read = ++_planRead;
-    final result = await _repository.currentPlan();
+    final result = await _repository.currentPlan().whenComplete(() {
+      if (_active(epoch) && read == _planRead) _planRequest = null;
+    });
     if (!_active(epoch) || read != _planRead) return;
     if (result.isFailure) throw const BillingException(BillingProblem.refresh);
     emit(state.copy(plan: result.dataOrNull!));
@@ -374,6 +467,9 @@ final class BillingCubit extends Cubit<BillingState> {
   Future<void> _restore(int epoch, {required bool silent}) async {
     if (_restoring || !_active(epoch)) return;
     _restoring = true;
+    _explicitRestore = !silent;
+    _restoreVerified = false;
+    if (!silent) _checkout = null;
     _restoreSucceeded = false;
     final before = _received;
     emit(state.copy(action: BillingAction.restoring));
@@ -387,7 +483,9 @@ final class BillingCubit extends Cubit<BillingState> {
       await _tail;
       if (!_active(epoch)) return;
       _restoreSucceeded = true;
-      if (_received == before && !silent) {
+      if (_isApple && !silent && _restoreVerified && _failed.isEmpty) {
+        _notify(BillingNotice.restored);
+      } else if (_received == before && !silent) {
         await _refreshPlan(epoch);
         if (!_active(epoch)) return;
         _notify(BillingNotice.noPurchases);
@@ -410,7 +508,10 @@ final class BillingCubit extends Cubit<BillingState> {
         );
       }
     } finally {
-      if (_active(epoch)) _restoring = false;
+      if (_active(epoch)) {
+        _restoring = false;
+        _explicitRestore = false;
+      }
     }
   }
 
@@ -482,6 +583,12 @@ final class BillingCubit extends Cubit<BillingState> {
         throw const BillingException(BillingProblem.offerChanged);
       }
       storeCheckoutStarted = true;
+      if (_isApple) {
+        _checkout = (
+          product: product.id,
+          startedMs: DateTime.now().millisecondsSinceEpoch,
+        );
+      }
       final launched = await _store.buy(fresh, accountId, replacing: previous);
       if (!_active(epoch) || received != _received) return;
       if (!launched) {
@@ -490,7 +597,11 @@ final class BillingCubit extends Cubit<BillingState> {
       emit(state.copy(action: BillingAction.waiting));
     } on Object catch (error) {
       if (_active(epoch) && received == _received) {
-        _error(_problem(error), storeCheckoutFailure: storeCheckoutStarted);
+        _checkout = null;
+        _error(
+          _problem(error),
+          storeCheckoutFailure: storeCheckoutStarted && !_isApple,
+        );
       }
     }
   }
@@ -562,6 +673,8 @@ final class BillingCubit extends Cubit<BillingState> {
   Future<void> close() async {
     _epoch++;
     _account = null;
+    _seenTransactions.clear();
+    _checkout = null;
     _store.reset();
     final cancel = _subscription?.cancel();
     _queued.clear();

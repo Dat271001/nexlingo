@@ -213,7 +213,7 @@ final class _ReadyIpaDetail extends StatelessWidget {
         return Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(
-              maxWidth: ContentConstraints.pageMaxWidth,
+              maxWidth: ContentConstraints.readableMaxWidth,
             ),
             child: Padding(
               padding: ContentConstraints.pagePadding(info.width),
@@ -334,8 +334,13 @@ final class _IpaSampleAudioActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final maleUrl = _trimmedOrNull(detail.phoneme.audioMaleUrl);
-    final femaleUrl = _trimmedOrNull(detail.phoneme.audioFemaleUrl);
+    // Static IPA recordings live on the web host. Prefer the API streams.
+    final maleUrl =
+        _trimmedOrNull(detail.audioMaleTtsUrl) ??
+        _trimmedOrNull(detail.phoneme.audioMaleUrl);
+    final femaleUrl =
+        _trimmedOrNull(detail.audioFemaleTtsUrl) ??
+        _trimmedOrNull(detail.phoneme.audioFemaleUrl);
 
     return Wrap(
       spacing: AppSpacing.space2,
@@ -458,7 +463,8 @@ final class _IpaExamplesSection extends StatelessWidget {
                   ? () => _playExample(context, example)
                   : null,
               onPracticePressed: () async {
-                unawaited(context.read<PronunciationPlaybackCubit>().stop());
+                await context.read<PronunciationPlaybackCubit>().stop();
+                if (!context.mounted) return;
                 final path = AppRoutes.pronunciationIpaPractice(
                   detail.phoneme.id,
                   example.id,
@@ -531,10 +537,7 @@ void _playPhonemeSample(
   PronunciationAudioVoice voice,
   String directUrl,
 ) {
-  final languageCode = Localizations.localeOf(context).languageCode;
-  final text =
-      _trimmedOrNull(detail.phoneme.name.resolve(languageCode)) ??
-      detail.phoneme.symbol;
+  final text = detail.phoneme.symbol;
   unawaited(
     context.read<PronunciationPlaybackCubit>().play(
       'phoneme-${detail.phoneme.id}-${voice.name}',

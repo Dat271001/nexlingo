@@ -2152,6 +2152,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get billingPending => 'Giao dịch đang chờ thanh toán';
 
   @override
+  String get billingRestored => 'Đã khôi phục gói đăng ký.';
+
+  @override
   String get billingSuccess => 'Đã cập nhật gói của bạn.';
 
   @override
@@ -4982,10 +4985,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get ipaPracticeDiscardDialogDiscard => 'Bỏ';
 
   @override
-  String get ipaAudioPlayMaleSample => 'Nghe mẫu nam';
+  String get ipaAudioPlayMaleSample => 'Giọng Mỹ (US)';
 
   @override
-  String get ipaAudioPlayFemaleSample => 'Nghe mẫu nữ';
+  String get ipaAudioPlayFemaleSample => 'Giọng Anh (UK)';
 
   @override
   String get ipaAudioPlayExample => 'Nghe ví dụ';
