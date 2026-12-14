@@ -14,13 +14,16 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playba
 final class AudioPlaybackRepositoryImpl
     implements AudioPlaybackRepository, PreparedAudioPlaybackRepository {
   AudioPlaybackRepositoryImpl(this._player) {
-    _player.playerStateStream.listen(_handlePlayerState);
+    _subscription = _player.playerStateStream.listen(_handlePlayerState);
   }
 
   final just_audio.AudioPlayer _player;
   int _generation = 0;
   Future<void>? _preparing;
   Directory? _warmDirectory;
+  late final StreamSubscription<just_audio.PlayerState> _subscription;
+  bool _completed = false;
+  String? _loadedUrl;
   String? _loadedFile;
   final StreamController<PlaybackState> _stateController =
       StreamController<PlaybackState>.broadcast();
@@ -80,12 +83,19 @@ final class AudioPlaybackRepositoryImpl
     _loadedFile = null;
     try {
       _stateController.add(PlaybackState.loading);
-      await _player.setUrl(url);
+      if (_loadedUrl == url) {
+        await _player.seek(Duration.zero);
+      } else {
+        _loadedUrl = null;
+        await _player.setUrl(url);
+        if (generation == _generation) _loadedUrl = url;
+      }
       if (generation != _generation) return const Result.success(null);
       await _player.play();
       return const Result.success(null);
     } catch (error) {
       if (generation != _generation) return const Result.success(null);
+      _loadedUrl = null;
       _stateController.add(PlaybackState.error);
       return Result.failure(
         AppFailureExtensions.playbackFailed(error.toString()),
@@ -100,6 +110,7 @@ final class AudioPlaybackRepositoryImpl
     if (generation != _generation) return const Result.success(null);
     try {
       _stateController.add(PlaybackState.loading);
+      _loadedUrl = null;
       if (_loadedFile == filePath) {
         await _player.seek(Duration.zero);
       } else {
@@ -124,6 +135,7 @@ final class AudioPlaybackRepositoryImpl
   Future<Result<void>> stop() async {
     _generation++;
     try {
+      _loadedUrl = null;
       await _player.stop();
       await _preparing;
       _preparing = null;
@@ -137,9 +149,13 @@ final class AudioPlaybackRepositoryImpl
 
   @override
   Future<Result<void>> pause() async {
-    _generation++;
+    final generation = ++_generation;
+    final rewind = _completed;
     try {
       await _player.pause();
+      if (rewind && generation == _generation) {
+        await _player.seek(Duration.zero);
+      }
       return const Result.success(null);
     } catch (error) {
       return Result.failure(ExceptionMapper.toFailure(error));
@@ -153,6 +169,7 @@ final class AudioPlaybackRepositoryImpl
   Stream<Duration> get position => _player.positionStream;
 
   void _handlePlayerState(just_audio.PlayerState state) {
+    _completed = state.processingState == just_audio.ProcessingState.completed;
     switch (state.processingState) {
       case just_audio.ProcessingState.idle:
         _stateController.add(PlaybackState.idle);
@@ -172,7 +189,8 @@ final class AudioPlaybackRepositoryImpl
 
   void dispose() {
     _generation++;
-    _player.dispose();
+    unawaited(_subscription.cancel());
+    unawaited(_player.dispose());
     unawaited(_releaseWarmFile());
     _stateController.close();
   }

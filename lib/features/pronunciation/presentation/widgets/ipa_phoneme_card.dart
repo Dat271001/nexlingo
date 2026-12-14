@@ -22,6 +22,13 @@ final class IpaPhonemeCard extends StatelessWidget {
   final Widget? trailing;
   final bool compact;
 
+  static int columnsFor(double width, TextScaler scaler) {
+    final columns =
+        ((width + AppSpacing.space3) / (scaler.scale(128) + AppSpacing.space3))
+            .floor();
+    return columns.clamp(1, width >= 840 ? 6 : 4);
+  }
+
   static double compactHeight(
     BuildContext context, {
     required Iterable<IpaPhoneme> phonemes,

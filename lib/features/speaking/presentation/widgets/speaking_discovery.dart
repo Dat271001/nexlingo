@@ -108,24 +108,33 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      BlocBuilder<SpeakingHomeCubit, SpeakingHomeState>(
-        bloc: widget.home,
-        builder: (context, home) => widget.owned == null
-            ? _content(context, home, const CustomScenarioState())
-            : BlocConsumer<CustomScenarioCubit, CustomScenarioState>(
-                bloc: widget.owned,
-                listenWhen: (a, b) => a.failure != b.failure,
-                listener: (context, state) =>
-                    showScenarioFailure(context, state.failure),
-                builder: (context, owned) => _content(context, home, owned),
-              ),
-      );
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) =>
+        BlocBuilder<SpeakingHomeCubit, SpeakingHomeState>(
+          bloc: widget.home,
+          builder: (context, home) => widget.owned == null
+              ? _content(
+                  context,
+                  home,
+                  const CustomScenarioState(),
+                  constraints.maxWidth,
+                )
+              : BlocConsumer<CustomScenarioCubit, CustomScenarioState>(
+                  bloc: widget.owned,
+                  listenWhen: (a, b) => a.failure != b.failure,
+                  listener: (context, state) =>
+                      showScenarioFailure(context, state.failure),
+                  builder: (context, owned) =>
+                      _content(context, home, owned, constraints.maxWidth),
+                ),
+        ),
+  );
 
   Widget _content(
     BuildContext context,
     SpeakingHomeState home,
     CustomScenarioState owned,
+    double width,
   ) {
     final l = context.l10n;
     final session = widget.session;
@@ -184,9 +193,7 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
       child: ListView(
         key: const Key('speakingDiscoveryScroll'),
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: ContentConstraints.pagePadding(
-          MediaQuery.sizeOf(context).width,
-        ),
+        padding: ContentConstraints.pagePadding(width),
         children: [
           if (widget.owned != null) ...[
             _CreateScenarioCard(onPressed: locked ? null : widget.onCreate),

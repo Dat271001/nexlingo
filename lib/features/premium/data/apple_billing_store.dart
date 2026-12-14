@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -74,6 +76,11 @@ final class AppleBillingStore implements BillingStore {
             return StorePurchase(
               productId: item.productID,
               token: token,
+              transactionId: item.purchaseID,
+              purchasedAtMs: int.tryParse(item.transactionDate ?? ''),
+              isRenewal: _isRenewal(
+                item.verificationData.localVerificationData,
+              ),
               status: status,
               needsCompletion: item.pendingCompletePurchase,
               problem: item.error == null ? null : _problem(item.error!),
@@ -165,6 +172,18 @@ final class AppleBillingStore implements BillingStore {
       throw const BillingException(BillingProblem.completion);
     }
     await _client.completePurchase(details);
+  }
+
+  // StoreKit metadata only controls feedback. Verification always uses the JWS.
+  static bool _isRenewal(String metadata) {
+    if (!metadata.startsWith('{')) return false;
+    try {
+      final transaction = jsonDecode(metadata);
+      return transaction is Map &&
+          transaction['transactionReason'] == 'RENEWAL';
+    } on FormatException {
+      return false;
+    }
   }
 
   static BillingProblem _problem(IAPError error) {

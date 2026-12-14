@@ -56,44 +56,47 @@ final class HomeLearningRhythm extends StatelessWidget {
           message: section.failure == null ? null : l.homeStatsError,
           errorIdentity: section.failure,
         ),
-        IntrinsicHeight(
-          key: const Key('homeJourneyMetrics'),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < metrics.length; i++) ...[
-                if (i > 0) const SizedBox(width: AppSpacing.space3),
-                Expanded(
-                  child: NexLingoCard(
-                    level: NexLingoCardLevel.featured,
-                    shadowColor: metrics[i].color.withValues(alpha: .22),
-                    color: Color.alphaBlend(
-                      metrics[i].color.withValues(alpha: .06),
-                      theme.colorScheme.surface,
-                    ),
-                    border: BorderSide(
-                      color: metrics[i].color.withValues(alpha: .12),
-                    ),
-                    child: Padding(
-                      key: Key('homeMetric-${metrics[i].id}'),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.space2,
-                        vertical: AppSpacing.space1,
+        LayoutBuilder(
+          builder: (context, constraints) => IntrinsicHeight(
+            key: const Key('homeJourneyMetrics'),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < metrics.length; i++) ...[
+                  if (i > 0) const SizedBox(width: AppSpacing.space3),
+                  Expanded(
+                    child: NexLingoCard(
+                      level: NexLingoCardLevel.featured,
+                      shadowColor: metrics[i].color.withValues(alpha: .22),
+                      color: Color.alphaBlend(
+                        metrics[i].color.withValues(alpha: .06),
+                        theme.colorScheme.surface,
                       ),
-                      child: _RhythmMetric(
-                        id: metrics[i].id,
-                        label: metrics[i].label,
-                        artwork: metrics[i].artwork,
-                        loading: cold,
-                        value: metrics[i].value == null
-                            ? '\u2014'
-                            : formatter.format(metrics[i].value),
+                      border: BorderSide(
+                        color: metrics[i].color.withValues(alpha: .12),
+                      ),
+                      child: Padding(
+                        key: Key('homeMetric-${metrics[i].id}'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.space2,
+                          vertical: AppSpacing.space1,
+                        ),
+                        child: _RhythmMetric(
+                          wide: constraints.maxWidth >= 320,
+                          id: metrics[i].id,
+                          label: metrics[i].label,
+                          artwork: metrics[i].artwork,
+                          loading: cold,
+                          value: metrics[i].value == null
+                              ? '\u2014'
+                              : formatter.format(metrics[i].value),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ],
@@ -103,12 +106,14 @@ final class HomeLearningRhythm extends StatelessWidget {
 
 final class _RhythmMetric extends StatelessWidget {
   const _RhythmMetric({
+    required this.wide,
     required this.id,
     required this.label,
     required this.artwork,
     required this.loading,
     required this.value,
   });
+  final bool wide;
   final String id, label, value;
   final LearningArtwork artwork;
   final bool loading;
@@ -116,9 +121,7 @@ final class _RhythmMetric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final inline =
-        MediaQuery.sizeOf(context).width >= 360 &&
-        MediaQuery.textScalerOf(context).scale(14) <= 18;
+    final inline = wide && MediaQuery.textScalerOf(context).scale(14) <= 18;
     final art = LearningArt(artwork, key: Key('homeMetricArt-$id'), size: 36);
     final number = loading
         ? NexLingoSkeleton(

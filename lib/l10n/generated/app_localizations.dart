@@ -3956,6 +3956,12 @@ abstract class AppLocalizations {
   /// **'Purchase is awaiting payment'**
   String get billingPending;
 
+  /// No description provided for @billingRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Your subscription has been restored.'**
+  String get billingRestored;
+
   /// No description provided for @billingSuccess.
   ///
   /// In en, this message translates to:
@@ -9125,13 +9131,13 @@ abstract class AppLocalizations {
   /// No description provided for @ipaAudioPlayMaleSample.
   ///
   /// In en, this message translates to:
-  /// **'Play male sample'**
+  /// **'American accent (US)'**
   String get ipaAudioPlayMaleSample;
 
   /// No description provided for @ipaAudioPlayFemaleSample.
   ///
   /// In en, this message translates to:
-  /// **'Play female sample'**
+  /// **'British accent (UK)'**
   String get ipaAudioPlayFemaleSample;
 
   /// No description provided for @ipaAudioPlayExample.

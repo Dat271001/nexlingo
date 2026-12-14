@@ -83,6 +83,32 @@ void main() {
         },
       );
     }
+    test(
+      'completed native URL rewinds and replays without a second load',
+      () async {
+        const url = 'https://example.test/a.wav';
+        when(
+          () => mockPlayer.setUrl(url),
+        ).thenAnswer((_) async => const Duration(seconds: 1));
+        when(() => mockPlayer.play()).thenAnswer((_) async {});
+        when(() => mockPlayer.pause()).thenAnswer((_) async {});
+        when(() => mockPlayer.seek(Duration.zero)).thenAnswer((_) async {});
+        await repository.playFromUrl(url);
+        final completed = repository.playbackState.firstWhere(
+          (e) => e == PlaybackState.completed,
+        );
+        playerStateController.add(
+          just_audio.PlayerState(true, just_audio.ProcessingState.completed),
+        );
+        await completed;
+        await repository.pause();
+        verify(() => mockPlayer.seek(Duration.zero)).called(1);
+        await repository.playFromUrl(url);
+        verify(() => mockPlayer.setUrl(url)).called(1);
+        verify(() => mockPlayer.play()).called(2);
+      },
+    );
+
     group('playFromUrl', () {
       test('loads and plays audio from URL successfully', () async {
         // Arrange

@@ -21,6 +21,52 @@ import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_
 
 void main() {
   test(
+    'a late play future cannot stop another clip, completion rewinds and replays',
+    () async {
+      final audio = FakeAudioPlaybackRepository();
+      final repo = FakePronunciationLearningRepository();
+      final cubit = PronunciationPlaybackCubit(
+        pronunciationRepository: repo,
+        playbackRepository: audio,
+      );
+      addTearDown(cubit.close);
+      final gate = audio.pendingPlay = Completer<Result<void>>();
+      final first = cubit.playRecording('me', 'record.wav');
+      await Future<void>.delayed(Duration.zero);
+      audio.events.add(PlaybackState.playing);
+      expect(cubit.state.status, PronunciationPlaybackStatus.playing);
+      const request = PronunciationAudioRequest(
+        targetType: PronunciationAudioTargetType.exampleWord,
+        text: null,
+        directUrl: 'https://cdn.example/ref.mp3',
+      );
+      await cubit.play('ref', request);
+      audio.events.add(PlaybackState.completed);
+      expect(cubit.state.status, PronunciationPlaybackStatus.loading);
+      audio.events.add(PlaybackState.playing);
+      gate.complete(const Result.success(null));
+      await first;
+      expect(cubit.state.activeKey, 'ref');
+      expect(audio.stopCount, 1);
+      audio.events.add(PlaybackState.completed);
+      expect(cubit.state.activeKey, isNull);
+      expect(audio.pauses, 1);
+      await cubit.play('ref', request);
+      expect(repo.preparedRequests, hasLength(1));
+      expect(audio.playedUrls, hasLength(2));
+      audio.events.add(PlaybackState.playing);
+      audio.events.add(PlaybackState.paused);
+      expect(cubit.state.status, PronunciationPlaybackStatus.idle);
+      await cubit.playRecording('me', 'record.wav');
+      audio.events.add(PlaybackState.error);
+      expect(cubit.state.status, PronunciationPlaybackStatus.failure);
+      expect(cubit.state.activeKey, isNull);
+      await cubit.stop();
+      expect(cubit.state.status, PronunciationPlaybackStatus.idle);
+    },
+  );
+
+  test(
     'plays real audio URL with null text and does not request TTS stream',
     () async {
       final pronunciationRepository = FakePronunciationLearningRepository();
@@ -379,18 +425,24 @@ final class FakeAudioPlaybackRepository implements AudioPlaybackRepository {
   int stopCount = 0;
 
   @override
-  Stream<PlaybackState> get playbackState =>
-      const Stream<PlaybackState>.empty();
+  Stream<PlaybackState> get playbackState => events.stream;
+  final events = StreamController<PlaybackState>.broadcast(sync: true);
+  Completer<Result<void>>? pendingPlay;
+  int pauses = 0;
 
   @override
   Stream<Duration> get position => const Stream<Duration>.empty();
 
   @override
-  Future<Result<void>> pause() async => const Result<void>.success(null);
+  Future<Result<void>> pause() async {
+    pauses++;
+    return const Result<void>.success(null);
+  }
 
   @override
   Future<Result<void>> playFromFile(String filePath) async {
     playedFiles.add(filePath);
+    if (pendingPlay case final gate?) return gate.future;
     return const Result<void>.success(null);
   }
 

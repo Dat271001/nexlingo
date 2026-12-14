@@ -91,6 +91,7 @@ final class _BillingFeedbackState extends State<BillingFeedback> {
           } else if (state.notice case final notice?) {
             final message = switch (notice) {
               BillingNotice.success => l.billingSuccess,
+              BillingNotice.restored => l.billingRestored,
               BillingNotice.noPurchases => l.billingNoPurchases,
               BillingNotice.pending => l.billingPending,
               BillingNotice.canceled => l.billingCanceled,
@@ -98,7 +99,9 @@ final class _BillingFeedbackState extends State<BillingFeedback> {
             };
             AppNotification.show(
               AppNotificationData(
-                type: notice == BillingNotice.success
+                type:
+                    notice == BillingNotice.success ||
+                        notice == BillingNotice.restored
                     ? AppNotificationType.success
                     : AppNotificationType.information,
                 message: message,

@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+import 'package:dio/dio.dart' hide Headers;
 import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_learning_dtos.dart';
 import 'package:retrofit/retrofit.dart';
 
@@ -58,6 +58,7 @@ abstract class PronunciationLearningApi {
   Future<PronunciationRuleDetailEnvelopeDto> getRuleDetail(@Path('id') int id);
 
   @GET('/api/v1/ipa/phonemes/tts/stream')
+  @Headers({'Accept': 'audio/mpeg'})
   @DioResponseType(ResponseType.bytes)
   Future<HttpResponse<List<int>>> getTtsStream({
     @Query('text') required String text,

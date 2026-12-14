@@ -34,7 +34,13 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
       if (_isClosingOrClosed) {
         return;
       }
-      if (playbackState == PlaybackState.completed &&
+      if (playbackState == PlaybackState.playing) {
+        _started?.complete(const Result.success(null));
+        _started = null;
+      }
+      if ((playbackState == PlaybackState.completed ||
+              playbackState == PlaybackState.error ||
+              playbackState == PlaybackState.paused) &&
           (state.status == IpaPracticeStatus.playingRecording ||
               (state.status == IpaPracticeStatus.result &&
                   state.isPlayingResultRecording))) {
@@ -53,6 +59,19 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
   StreamSubscription<PlaybackState>? _playbackStateSubscription;
   Future<void> _audioActionQueue = Future<void>.value();
   bool _isClosing = false;
+  Completer<Result<void>>? _started;
+
+  Future<Result<void>> _playRecording(String path) async {
+    final started = _started = Completer<Result<void>>();
+    try {
+      return await Future.any([
+        started.future,
+        _playbackRepository.playFromFile(path),
+      ]);
+    } finally {
+      if (identical(_started, started)) _started = null;
+    }
+  }
 
   Future<void> _onSequencedEvent(
     IpaPracticeSequencedEvent event,
@@ -267,9 +286,7 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
         return;
       }
       await _playbackRepository.stop();
-      final result = await _playbackRepository.playFromFile(
-        recordedAudio.filePath,
-      );
+      final result = await _playRecording(recordedAudio.filePath);
       if (_isClosingOrClosed) {
         return;
       }
@@ -300,9 +317,7 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
     }
 
     await _playbackRepository.stop();
-    final result = await _playbackRepository.playFromFile(
-      recordedAudio.filePath,
-    );
+    final result = await _playRecording(recordedAudio.filePath);
     if (_isClosingOrClosed) {
       return;
     }

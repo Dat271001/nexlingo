@@ -204,6 +204,36 @@ void main() {
     },
   );
 
+  testWidgets('US and UK prefer their own protected TTS over static files', (
+    tester,
+  ) async {
+    const sample =
+        'https://test.example/api/v1/ipa/phonemes/tts/stream?text=%C9%94%CB%90&type=PHONEME&voice=';
+    final repository = FakePronunciationLearningRepository(
+      detail: sampleIpaDetail(
+        audioMaleUrl: 'https://test.example/audio/ipa/us/p08.wav',
+        audioFemaleUrl: 'https://test.example/audio/ipa/uk/p08.mp3',
+        audioMaleTtsUrl: '${sample}MALE',
+        audioFemaleTtsUrl: '${sample}FEMALE',
+      ),
+    );
+    await pumpIpaDetail(
+      tester,
+      repository: repository,
+      locale: const Locale('vi'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Giọng Mỹ (US)'), findsOneWidget);
+    expect(find.text('Giọng Anh (UK)'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('ipaAudioButton-male')));
+    await tester.pumpAndSettle();
+    expect(repository.audioRequests.single.directUrl, '${sample}MALE');
+    await tester.tap(find.byKey(const Key('ipaAudioButton-female')));
+    await tester.pumpAndSettle();
+    expect(repository.audioRequests, hasLength(2));
+    expect(repository.audioRequests.last.directUrl, '${sample}FEMALE');
+  });
+
   testWidgets('sample audio button sends a semantic playback request', (
     tester,
   ) async {
@@ -325,6 +355,9 @@ void main() {
           (const Size(320, 568), TextScaler.noScaling),
           (const Size(390, 844), TextScaler.noScaling),
           (const Size(390, 844), const TextScaler.linear(1.6)),
+          (const Size(507, 768), const TextScaler.linear(1.3)),
+          (const Size(820, 1180), TextScaler.noScaling),
+          (const Size(1366, 1024), const TextScaler.linear(1.3)),
           (const Size(1024, 768), TextScaler.noScaling),
         ]) {
           final boundary = GlobalKey();
@@ -351,6 +384,10 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(find.byKey(const Key('ipaDetailScreen')), findsOneWidget);
+          expect(
+            tester.getSize(find.byKey(const Key('ipaDetailScreen'))).width,
+            lessThanOrEqualTo(720),
+          );
           expect(find.byKey(const Key('ipaAudioButton-male')), findsOneWidget);
           expect(find.byKey(const Key('ipaDetailBookmarkError')), findsNothing);
           expect(
@@ -581,6 +618,8 @@ final class FakeAudioPlaybackRepository implements AudioPlaybackRepository {
 IpaPhonemeDetail sampleIpaDetail({
   String? audioMaleUrl = 'https://audio.example.test/i-male.mp3',
   String? audioFemaleUrl,
+  String? audioMaleTtsUrl,
+  String? audioFemaleTtsUrl,
   String? videoMouthUrl = 'https://video.example.test/i.mp4',
   BackendLocalizedText? name = const BackendLocalizedText(
     en: 'Long ee',
@@ -600,6 +639,8 @@ IpaPhonemeDetail sampleIpaDetail({
       audioMaleUrl: audioMaleUrl,
       audioFemaleUrl: audioFemaleUrl,
     ),
+    audioMaleTtsUrl: audioMaleTtsUrl,
+    audioFemaleTtsUrl: audioFemaleTtsUrl,
     videoMouthUrl: videoMouthUrl,
     pronunciationTip: pronunciationTip,
     examples: const <IpaExampleWord>[
