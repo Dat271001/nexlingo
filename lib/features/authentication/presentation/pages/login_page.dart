@@ -208,6 +208,12 @@ final class _LoginCardState extends State<_LoginCard> {
                   ),
                   onChanged: (_) => _onCredentialEdited(context),
                 ),
+                if (!LoginBloc.googleEnabled &&
+                    widget.onForgotPasswordPressed != null)
+                  Text(
+                    l10n.loginSetPasswordHint,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 if (widget.onForgotPasswordPressed != null)
                   Align(
                     alignment: Alignment.centerRight,
@@ -263,46 +269,48 @@ final class _LoginCardState extends State<_LoginCard> {
                   label: l10n.createAccountPrompt,
                   onPressed: isLoading ? null : widget.onRegisterPressed,
                 ),
-                const SizedBox(height: AppSpacing.space4),
-                Row(
-                  children: [
-                    const Expanded(child: Divider()),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.space3,
-                      ),
-                      child: Text(
-                        l10n.authOr,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ),
-                    const Expanded(child: Divider()),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.space4),
-                AuthSecondaryButton(
-                  buttonKey: const Key('loginGoogleButton'),
-                  label: l10n.loginWithGoogle,
-                  onPressed: isLoading
-                      ? null
-                      : () {
-                          FocusScope.of(context).unfocus();
-                          context.read<LoginBloc>().add(
-                            const LoginGoogleRequested(),
-                          );
-                        },
-                  leading: googleLoading
-                      ? CircularProgressIndicator(
-                          strokeWidth: 2,
-                          semanticsLabel: l10n.loginInProgress,
-                        )
-                      : SvgPicture.asset(
-                          'assets/svg/ic_google.svg',
-                          width: AppMetrics.iconSmall,
-                          height: AppMetrics.iconSmall,
-                          excludeFromSemantics: true,
+                if (LoginBloc.googleEnabled) ...[
+                  const SizedBox(height: AppSpacing.space4),
+                  Row(
+                    children: [
+                      const Expanded(child: Divider()),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.space3,
                         ),
-                ),
+                        child: Text(
+                          l10n.authOr,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                      const Expanded(child: Divider()),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.space4),
+                  AuthSecondaryButton(
+                    buttonKey: const Key('loginGoogleButton'),
+                    label: l10n.loginWithGoogle,
+                    onPressed: isLoading
+                        ? null
+                        : () {
+                            FocusScope.of(context).unfocus();
+                            context.read<LoginBloc>().add(
+                              const LoginGoogleRequested(),
+                            );
+                          },
+                    leading: googleLoading
+                        ? CircularProgressIndicator(
+                            strokeWidth: 2,
+                            semanticsLabel: l10n.loginInProgress,
+                          )
+                        : SvgPicture.asset(
+                            'assets/svg/ic_google.svg',
+                            width: AppMetrics.iconSmall,
+                            height: AppMetrics.iconSmall,
+                            excludeFromSemantics: true,
+                          ),
+                  ),
+                ],
               ],
             ),
           ),

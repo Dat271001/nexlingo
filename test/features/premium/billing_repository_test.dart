@@ -46,6 +46,10 @@ void main() {
     const formatter = NetworkLogFormatter();
     final formatted = formatter.body({
       'purchaseToken': 'private-token',
+      'signedTransaction': 'private-jws',
+      'originalTransactionId': 'private-original',
+      'transactionId': 'private-transaction',
+      'appAccountToken': 'private-owner',
       'obfuscatedAccountId': 'private-account',
       'serverVerificationData': 'private-server-data',
       'localVerificationData': 'private-local-data',
@@ -159,6 +163,7 @@ void main() {
     adapter.data = {
       'productId': 'premium.apple',
       'store': 'APPLE',
+      'environment': 'SANDBOX',
       'state': 'ACTIVE',
       'plan': 'PREMIUM',
       'entitled': true,
@@ -178,6 +183,7 @@ void main() {
       'signedTransaction': 'signed-jws',
     });
     expect(result.dataOrNull!.plan, BillingPlan.premium);
+    expect(result.dataOrNull!.sandbox, isTrue);
   });
   test('verify sends only productId and server verification token', () async {
     adapter.data = entitlementJson;
@@ -214,6 +220,17 @@ void main() {
       expect(adapter.requests, hasLength(1));
     });
   }
+  test(
+    'transient reads retry once, transaction submission never retries on 503',
+    () async {
+      adapter.status = 503;
+      expect((await repository.currentPlan()).isFailure, true);
+      expect(adapter.requests, hasLength(2));
+      expect((await repository.verify(purchasedPremium)).isFailure, true);
+      expect(adapter.requests, hasLength(3));
+    },
+  );
+
   test('current plan uses existing ai-usage endpoint', () async {
     adapter.data = {'plan': 'PRO_MAX'};
     expect((await repository.currentPlan()).dataOrNull, BillingPlan.proMax);

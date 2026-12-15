@@ -2182,7 +2182,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get billingOtherAccount =>
-      'This subscription belongs to another NexLingo account.';
+      'This subscription is linked to another NexLingo account. Please sign in to the account that purchased it or use another store account to subscribe.';
+
+  @override
+  String get billingAppleMonth => '/ month';
+
+  @override
+  String get billingAppleRenewal =>
+      'Subscriptions renew monthly unless canceled at least 24 hours before the end of the current period. Manage or cancel in your Apple Account.';
+
+  @override
+  String get billingAppleOwned =>
+      'Your Apple Account already has this subscription. Try restoring purchases.';
+
+  @override
+  String get billingAppleUnavailable =>
+      'This plan is currently unavailable on the App Store. Please try again later.';
+
+  @override
+  String get billingTestSubscription => 'Sandbox test subscription';
+
+  @override
+  String get loginSetPasswordHint =>
+      'Already have an account without a password? Use “Forgot password?” to set one by email.';
 
   @override
   String get billingConfiguration =>

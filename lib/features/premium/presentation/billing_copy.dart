@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
@@ -12,9 +13,15 @@ String billingProblemText(AppLocalizations l, BillingProblem problem) =>
       BillingProblem.otherAccount => l.billingOtherAccount,
       BillingProblem.configuration ||
       BillingProblem.planNotFound => l.billingConfiguration,
-      BillingProblem.unavailable => l.billingItemUnavailable,
+      BillingProblem.unavailable =>
+        defaultTargetPlatform == TargetPlatform.iOS
+            ? l.billingAppleUnavailable
+            : l.billingItemUnavailable,
       BillingProblem.offerChanged => l.billingOfferChanged,
-      BillingProblem.alreadyOwned => l.billingAlreadyOwned,
+      BillingProblem.alreadyOwned =>
+        defaultTargetPlatform == TargetPlatform.iOS
+            ? l.billingAppleOwned
+            : l.billingAlreadyOwned,
       BillingProblem.storeUnavailable => l.billingStoreUnavailable,
       BillingProblem.network => l.billingNetwork,
       BillingProblem.refresh => l.billingRefreshFailed,

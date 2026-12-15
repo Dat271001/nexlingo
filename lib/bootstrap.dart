@@ -48,6 +48,7 @@ import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 import 'package:nexlingo/features/placement_test/data/placement_test_repository_impl.dart';
 import 'package:nexlingo/features/placement_test/domain/repositories/placement_test_repository.dart';
+import 'package:nexlingo/features/premium/data/apple_billing_diagnostics.dart';
 import 'package:nexlingo/features/premium/data/apple_billing_store.dart';
 import 'package:nexlingo/features/premium/data/billing_repository_impl.dart';
 import 'package:nexlingo/features/premium/data/google_billing_store.dart';
@@ -161,9 +162,10 @@ Future<Widget> _prepareApp(
       beforeLogout: fcmService.beforeLogout,
     );
     cleanup.add(sessionBloc.close);
+    final billingTokens = getIt<TokenManager>();
     final billingRepository = BillingRepositoryImpl(
       getIt<Dio>(instanceName: BackendDioQualifiers.authenticatedBackendDio),
-      getIt<TokenManager>(),
+      billingTokens,
       refreshCoordinator: getIt<TokenRefreshCoordinator>(),
       useAppleEndpoints: !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS,
     );
@@ -191,6 +193,8 @@ Future<Widget> _prepareApp(
       billingRepository: billingRepository,
       billingCubit: BillingCubit(
         repository: billingRepository,
+        currentSessionAccount: () =>
+            billingTokens.currentTokenPair?.snapshot?.userId,
         store: !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
             ? AppleBillingStore()
             : GoogleBillingStore(),
@@ -198,6 +202,11 @@ Future<Widget> _prepareApp(
     );
     cleanup.add(dependencies.billingCubit!.close);
 
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      logAppleBilling('configuration', {
+        'environment': config.buildConfig.environment.name,
+      });
+    }
     final hasOAuthCallback = await oauthBrowser.hasPendingCallback();
     sessionBloc.add(
       hasOAuthCallback

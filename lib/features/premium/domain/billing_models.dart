@@ -75,6 +75,7 @@ final class StorePurchase {
     required this.token,
     required this.status,
     this.transactionId,
+    this.storeAccountId,
     this.purchasedAtMs,
     this.isRenewal = false,
     this.needsCompletion = false,
@@ -82,6 +83,8 @@ final class StorePurchase {
   });
   final String productId, token;
   final String? transactionId;
+  // For rejecting cross-account callbacks only. Server verification grants entitlement.
+  final String? storeAccountId;
   final int? purchasedAtMs;
   final bool isRenewal;
   final StorePurchaseStatus status;
@@ -97,10 +100,11 @@ final class BillingEntitlement {
     required this.entitled,
     required this.autoRenewing,
     this.expiresAt,
+    this.sandbox = false,
   });
   final String productId, state;
   final BillingPlan plan;
-  final bool entitled, autoRenewing;
+  final bool entitled, autoRenewing, sandbox;
   final DateTime? expiresAt;
   bool get canComplete => entitled && state != 'PENDING';
 }
