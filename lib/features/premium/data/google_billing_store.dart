@@ -60,6 +60,10 @@ final class GoogleBillingStore implements BillingStore {
         return StorePurchase(
           productId: item.productID,
           token: token,
+          storeAccountId: item is GooglePlayPurchaseDetails
+              ? item.billingClientPurchase.obfuscatedAccountId
+              : null,
+          purchasedAtMs: int.tryParse(item.transactionDate ?? ''),
           status: status,
           needsCompletion: item.pendingCompletePurchase,
           problem: item.error == null ? null : _problem(item.error!),

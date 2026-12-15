@@ -1,4 +1,5 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
@@ -42,8 +43,13 @@ final class LoginBloc extends Bloc<LoginEvent, LoginState> {
   final OAuthBrowser? _oauthBrowser;
   final Set<String> _handledCodes = {};
 
+  static bool get googleEnabled => defaultTargetPlatform != TargetPlatform.iOS;
+
   Future<void> _google(Emitter<LoginState> emit, {required bool resume}) async {
-    if (state.isBusy || _oauthBrowser == null || _exchangeOAuthCode == null) {
+    if (!googleEnabled ||
+        state.isBusy ||
+        _oauthBrowser == null ||
+        _exchangeOAuthCode == null) {
       return;
     }
     emit(

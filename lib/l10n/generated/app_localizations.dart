@@ -3995,8 +3995,44 @@ abstract class AppLocalizations {
   /// No description provided for @billingOtherAccount.
   ///
   /// In en, this message translates to:
-  /// **'This subscription belongs to another NexLingo account.'**
+  /// **'This subscription is linked to another NexLingo account. Please sign in to the account that purchased it or use another store account to subscribe.'**
   String get billingOtherAccount;
+
+  /// No description provided for @billingAppleMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'/ month'**
+  String get billingAppleMonth;
+
+  /// No description provided for @billingAppleRenewal.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions renew monthly unless canceled at least 24 hours before the end of the current period. Manage or cancel in your Apple Account.'**
+  String get billingAppleRenewal;
+
+  /// No description provided for @billingAppleOwned.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Apple Account already has this subscription. Try restoring purchases.'**
+  String get billingAppleOwned;
+
+  /// No description provided for @billingAppleUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This plan is currently unavailable on the App Store. Please try again later.'**
+  String get billingAppleUnavailable;
+
+  /// No description provided for @billingTestSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Sandbox test subscription'**
+  String get billingTestSubscription;
+
+  /// No description provided for @loginSetPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account without a password? Use “Forgot password?” to set one by email.'**
+  String get loginSetPasswordHint;
 
   /// No description provided for @billingConfiguration.
   ///

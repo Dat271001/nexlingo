@@ -163,7 +163,7 @@ void main() {
 
     final offer = (await store.query([_product])).single;
     expect(offer.price, '€9.99');
-    expect(offer.period, 'P30D');
+    expect(offer.period, 'P1M');
     await store.buy(offer, '00000000-0000-0000-0000-000000000000');
 
     final param =
@@ -182,7 +182,8 @@ void main() {
       final original = PurchaseDetails(
         productID: _product.id,
         verificationData: PurchaseVerificationData(
-          localVerificationData: 'local',
+          localVerificationData:
+              '{"appAccountToken":"owner-value","transactionReason":"RENEWAL"}',
           serverVerificationData: 'signed-jws',
           source: 'app_store',
         ),
@@ -193,6 +194,9 @@ void main() {
       updates.add([original]);
       final purchase = (await first).single;
       expect(purchase.token, 'signed-jws');
+      expect(purchase.storeAccountId, 'owner-value');
+      expect(purchase.isRenewal, true);
+      expect(logs.join(), isNot(contains('owner-value')));
       await store.complete(purchase);
       verify(() => client.completePurchase(original)).called(1);
     },

@@ -97,6 +97,116 @@ void main() {
     expect(find.byKey(const Key('billingStoreProblem')), findsNothing);
   }
 
+  const mobile = TargetPlatformVariant(<TargetPlatform>{
+    TargetPlatform.android,
+    TargetPlatform.iOS,
+  });
+
+  testWidgets(
+    'late ownership conflicts stay silent after login until explicit restore',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AppNotificationHost(
+            child: BillingFeedback(cubit: cubit, child: const Text('Home')),
+          ),
+        ),
+      );
+      repository.verification = billingFailure(BillingProblem.otherAccount);
+      await cubit.setAccount('1');
+      for (final event in [restoredPremium, purchasedPremium]) {
+        store.controller.add([event]);
+        await tester.pumpAndSettle();
+        expectNoAppError();
+        expect(cubit.state.recoveryRequired, isTrue);
+      }
+      expect(repository.verified, hasLength(1));
+      expect(store.completed, isEmpty);
+      expect(cubit.state.plan, isNull);
+
+      store.restored = [restoredPremium];
+      await cubit.restore();
+      await tester.pumpAndSettle();
+      expectErrorBanner();
+      expect(cubit.state.problem, BillingProblem.otherAccount);
+    },
+    variant: mobile,
+  );
+
+  for (final locale in ['en', 'vi']) {
+    testWidgets(
+      'iOS $locale plan outage keeps prices, benefits, legal links and retry',
+      (tester) async {
+        repository.planResult = billingFailure(BillingProblem.network);
+        final opened = <Uri>[];
+        await pump(
+          tester,
+          language: locale,
+          width: locale == 'en' ? 820 : 390,
+          openLink: (uri) async {
+            opened.add(uri);
+            return true;
+          },
+        );
+        expect(cubit.state.plan, isNull);
+        expect(cubit.state.planUnavailable, isTrue);
+        expect(
+          find.byKey(const ValueKey('billingCurrentBadge-basic')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const Key('billingPlanDescriptions')),
+          findsOneWidget,
+        );
+        expect(find.text(billingOffers.first.price), findsOneWidget);
+        expect(
+          find.text(locale == 'en' ? '/ month' : '/ tháng'),
+          findsNWidgets(2),
+        );
+        expect(cubit.state.canBuy(premiumProduct), isFalse);
+        await closeBanner(tester);
+        repository.planResult = null;
+        for (final key in [
+          'billingReload',
+          'billingTerms',
+          'billingPrivacy',
+          'billingManage',
+          'billingRestore',
+        ]) {
+          final button = find.byKey(Key(key));
+          await tester.ensureVisible(button);
+          await tester.pumpAndSettle();
+          await tester.tap(button);
+          await tester.pumpAndSettle();
+        }
+        expect(opened.map((link) => link.path), [
+          '/legal/terms-of-service.html',
+          '/legal/privacy-policy.html',
+          '/account/subscriptions',
+        ]);
+        expect(store.restoreCount, 1);
+        expect(cubit.state.canBuy(premiumProduct), isTrue);
+        expect(tester.takeException(), isNull);
+      },
+      variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+    );
+  }
+
+  testWidgets('ownership conflicts still explain a rejected user checkout', (
+    tester,
+  ) async {
+    await pump(tester);
+    repository.verification = billingFailure(BillingProblem.otherAccount);
+    await cubit.buy(premiumProduct);
+    store.controller.add([purchasedPremium]);
+    await tester.pumpAndSettle();
+    expectErrorBanner();
+    expect(cubit.state.problem, BillingProblem.otherAccount);
+    expect(store.completed, isEmpty);
+  }, variant: mobile);
+
   testWidgets(
     'checkout paints loading before querying and blocks duplicate taps',
     (tester) async {
@@ -838,7 +948,7 @@ void main() {
     repository.catalogResult = billingFailure(BillingProblem.network);
     await pump(tester);
     expect(find.text('Gói hiện chưa khả dụng'), findsWidgets);
-    expect(find.byKey(const Key('billingReload')), findsNothing);
+    expect(find.byKey(const Key('billingReload')), findsOneWidget);
     expect(AppNotification.listenable.value!.type, AppNotificationType.error);
     await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
     await tester.pumpAndSettle();

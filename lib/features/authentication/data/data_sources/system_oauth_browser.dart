@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:nexlingo/features/authentication/domain/entities/oauth_callback.dart';
 import 'package:nexlingo/features/authentication/domain/entities/oauth_failure.dart';
@@ -53,6 +54,7 @@ final class SystemOAuthBrowser
   /// Consume OAuth links, including duplicates, before Router can expose codes.
   bool handleIncomingOAuthUri(Uri uri) {
     if (_disposed || !OAuthCallback.isOAuthUri(uri)) return false;
+    if (defaultTargetPlatform == TargetPlatform.iOS) return true;
     final parsed = OAuthCallback.parse(uri.toString());
     final code = parsed.code;
     if (code != null && !_receivedCodes.add(code)) return true;
@@ -81,7 +83,11 @@ final class SystemOAuthBrowser
 
   @override
   Future<String?> open() async {
-    if (_disposed || _waiting != null) throw OAuthFailure.unavailable;
+    if (defaultTargetPlatform == TargetPlatform.iOS ||
+        _disposed ||
+        _waiting != null) {
+      throw OAuthFailure.unavailable;
+    }
     final uri = authorizationUri;
     final waiting = Completer<String?>();
     _waiting = waiting;

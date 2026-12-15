@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/app/account_setup/account_setup_cache.dart';
 import 'package:nexlingo/app/account_setup/account_setup_destination.dart';
@@ -160,6 +161,28 @@ void main() {
           OAuthFailure.invalidCallback,
         );
       }
+    },
+  );
+
+  test(
+    'iOS discards OAuth callbacks and never opens Google authorization',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final calls = <Uri>[];
+      final browser = SystemOAuthBrowser(
+        baseUrl: 'https://backend.test',
+        launch: (uri) async {
+          calls.add(uri);
+          return true;
+        },
+      );
+      addTearDown(browser.dispose);
+      browser.attach(initialUri: callback);
+      expect(browser.handleIncomingOAuthUri(Uri.parse(callback)), isTrue);
+      expect(await browser.hasPendingCallback(), false);
+      await expectLater(browser.open(), throwsA(OAuthFailure.unavailable));
+      expect(calls, isEmpty);
     },
   );
 
