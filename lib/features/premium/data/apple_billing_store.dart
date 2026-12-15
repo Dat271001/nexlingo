@@ -73,14 +73,18 @@ final class AppleBillingStore implements BillingStore {
               PurchaseStatus.canceled => StorePurchaseStatus.canceled,
               PurchaseStatus.error => StorePurchaseStatus.error,
             };
+            final metadata = _metadata(
+              item.verificationData.localVerificationData,
+            );
             return StorePurchase(
               productId: item.productID,
               token: token,
               transactionId: item.purchaseID,
               purchasedAtMs: int.tryParse(item.transactionDate ?? ''),
-              isRenewal: _isRenewal(
-                item.verificationData.localVerificationData,
-              ),
+              storeAccountId: metadata?['appAccountToken'] is String
+                  ? metadata!['appAccountToken'] as String
+                  : null,
+              isRenewal: metadata?['transactionReason'] == 'RENEWAL',
               status: status,
               needsCompletion: item.pendingCompletePurchase,
               problem: item.error == null ? null : _problem(item.error!),
@@ -117,7 +121,7 @@ final class AppleBillingStore implements BillingStore {
       'errorCode': appleBillingErrorCode(response.error?.code),
     });
     if (generation != _generation) return [];
-    if (response.error != null) {
+    if (response.error != null && response.productDetails.isEmpty) {
       throw BillingException(_problem(response.error!));
     }
     final byId = <String, ProductDetails>{
@@ -132,9 +136,8 @@ final class AppleBillingStore implements BillingStore {
         StoreOffer(
           productId: detail.id,
           price: detail.price,
-          // App Store does not expose a cross-platform ISO period through the
-          // generic plugin. Duration is backend-owned, never a price guess.
-          period: 'P${product.durationDays}D',
+          // Both configured Apple subscriptions renew on a calendar month.
+          period: 'P1M',
         ),
       );
     }
@@ -174,15 +177,14 @@ final class AppleBillingStore implements BillingStore {
     await _client.completePurchase(details);
   }
 
-  // StoreKit metadata only controls feedback. Verification always uses the JWS.
-  static bool _isRenewal(String metadata) {
-    if (!metadata.startsWith('{')) return false;
+  // StoreKit metadata is a routing hint only. Never grant access from this JSON.
+  static Map<String, dynamic>? _metadata(String value) {
+    if (!value.startsWith('{')) return null;
     try {
-      final transaction = jsonDecode(metadata);
-      return transaction is Map &&
-          transaction['transactionReason'] == 'RENEWAL';
+      final decoded = jsonDecode(value);
+      return decoded is Map<String, dynamic> ? decoded : null;
     } on FormatException {
-      return false;
+      return null;
     }
   }
 

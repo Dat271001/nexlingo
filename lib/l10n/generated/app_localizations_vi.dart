@@ -2172,7 +2172,30 @@ class AppLocalizationsVi extends AppLocalizations {
       'Chưa thể xác minh giao dịch này. Vui lòng liên hệ hỗ trợ.';
 
   @override
-  String get billingOtherAccount => 'Gói này thuộc tài khoản NexLingo khác.';
+  String get billingOtherAccount =>
+      'Gói đăng ký này đang liên kết với một tài khoản NexLingo khác. Vui lòng đăng nhập tài khoản đã mua gói hoặc sử dụng tài khoản cửa hàng khác để đăng ký.';
+
+  @override
+  String get billingAppleMonth => '/ tháng';
+
+  @override
+  String get billingAppleRenewal =>
+      'Gói tự động gia hạn hằng tháng trừ khi bạn hủy ít nhất 24 giờ trước khi kỳ hiện tại kết thúc. Bạn có thể quản lý hoặc hủy gói trong tài khoản Apple.';
+
+  @override
+  String get billingAppleOwned =>
+      'Tài khoản Apple đã có gói này. Hãy thử khôi phục giao dịch.';
+
+  @override
+  String get billingAppleUnavailable =>
+      'Gói này hiện chưa có trên App Store. Vui lòng thử lại sau.';
+
+  @override
+  String get billingTestSubscription => 'Gói thử nghiệm Sandbox';
+
+  @override
+  String get loginSetPasswordHint =>
+      'Đã có tài khoản nhưng chưa có mật khẩu? Chọn “Quên mật khẩu?” để đặt mật khẩu qua email.';
 
   @override
   String get billingConfiguration =>

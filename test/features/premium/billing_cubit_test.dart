@@ -39,8 +39,12 @@ void main() {
         });
         store.restored = [restoredPremium, purchasedPremium];
         await Future.wait([cubit.setAccount('1'), cubit.load()]);
-        expect(repository.verified, hasLength(1));
+        expect(repository.verified, isEmpty);
+        expect(store.restoreCount, 0);
         expect(events.where((v) => v == 'plan'), hasLength(1));
+        store.controller.add(store.restored);
+        await Future<void>.delayed(Duration.zero);
+        expect(repository.verified, hasLength(1));
         expect(store.completed, hasLength(1));
         expect(cubit.state.plan, BillingPlan.premium);
         expect(notices, isEmpty);
@@ -63,10 +67,108 @@ void main() {
         purchasedPremium,
       ];
       await ready();
+      store.controller.add(store.restored);
+      await Future<void>.delayed(Duration.zero);
       expect(store.completed, [purchasedPremium]);
       expect(cubit.state.noticeId, 0);
       expect(cubit.state.plan, BillingPlan.premium);
     });
+
+    test(
+      'delayed account A transaction cannot be posted as B or block a different store account',
+      () async {
+        await ready();
+        await cubit.checkout(premiumProduct);
+        expect(store.accountId, billingCatalog.accountId);
+        final purchaseA = StorePurchase(
+          productId: 'premium',
+          token: 'signed-a',
+          storeAccountId: store.accountId,
+          needsCompletion: true,
+          status: StorePurchaseStatus.purchased,
+        );
+        await cubit.setAccount(null);
+        repository.catalogResult = const Result.success(
+          BillingCatalog(
+            packageName: 'app.nexlingo',
+            accountId: 'account-b',
+            products: [premiumProduct, proProduct],
+          ),
+        );
+        await cubit.setAccount('2');
+        await cubit.load();
+        store.controller.add([purchaseA]);
+        await Future<void>.delayed(Duration.zero);
+        expect(cubit.state.suppressProblemFeedback, true);
+        expect(cubit.state.plan, BillingPlan.basic);
+        expect(cubit.state.offers, billingOffers);
+        store.restored = [purchaseA];
+        await cubit.checkout(premiumProduct);
+        expect(cubit.state.problem, BillingProblem.otherAccount);
+        expect(cubit.state.suppressProblemFeedback, false);
+        expect(repository.verified, isEmpty);
+        expect(store.completed, isEmpty);
+        expect(store.buyCount, 1);
+        store.restored = [];
+        await cubit.checkout(premiumProduct);
+        expect(store.buyCount, 2);
+        expect(store.accountId, 'account-b');
+        repository.catalogResult = null;
+        await ready();
+        store.restored = [purchaseA];
+        await cubit.restore();
+        expect(store.completed, [purchaseA]);
+        expect(cubit.state.plan, BillingPlan.premium);
+      },
+    );
+
+    test(
+      'verified sandbox subscription displays separately from the server plan',
+      () async {
+        await ready();
+        repository.planResult = const Result.success(BillingPlan.basic);
+        repository.verification = const Result.success(
+          BillingEntitlement(
+            productId: 'premium',
+            plan: BillingPlan.premium,
+            state: 'ACTIVE',
+            entitled: true,
+            autoRenewing: true,
+            sandbox: true,
+          ),
+        );
+        store.restored = [restoredPremium];
+        await cubit.restore();
+        expect(cubit.state.plan, BillingPlan.basic);
+        expect(cubit.state.displayedPlan, BillingPlan.premium);
+        expect(cubit.state.canBuy(premiumProduct), isFalse);
+        await cubit.setAccount('2');
+        expect(cubit.state.displayedPlan, isNull);
+      },
+    );
+
+    test(
+      'a token switch before the session event prevents verification as another account',
+      () async {
+        await cubit.close();
+        var session = '1';
+        cubit = BillingCubit(
+          repository: repository,
+          store: store,
+          currentSessionAccount: () => session,
+        );
+        await ready();
+        await cubit.checkout(premiumProduct);
+        session = '2';
+        store.controller.add([purchasedPremium]);
+        await Future<void>.delayed(Duration.zero);
+        expect(repository.verified, isEmpty);
+        expect(store.completed, isEmpty);
+        await cubit.setAccount('2');
+        expect(cubit.state.catalog, isNull);
+        expect(cubit.state.entitlements, isEmpty);
+      },
+    );
 
     test('StoreKit checkout errors remain visible', () async {
       await ready();

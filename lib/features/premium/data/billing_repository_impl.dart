@@ -37,6 +37,29 @@ final class BillingRepositoryImpl implements BillingRepository {
   }) async {
     final revision = _tokens.sessionRevision;
     var accessToken = _tokens.accessToken;
+    final watch = Stopwatch()..start();
+    Response<Object?>? response;
+    void diagnostic(String event, {Object? error}) {
+      if (!useAppleEndpoints) return;
+      final http = error is DioException ? error.response : response;
+      final headers = error is DioException
+          ? error.requestOptions.headers
+          : http?.requestOptions.headers;
+      final data = http?.data;
+      logAppleBilling(event, {
+        'host': Uri.tryParse(_dio.options.baseUrl)?.host,
+        'endpoint': path,
+        'status': http?.statusCode,
+        'ms': watch.elapsedMilliseconds,
+        'requestId': appleBillingErrorCode(
+          headers?['X-Request-ID']?.toString(),
+        ),
+        if (error != null) 'type': error.runtimeType.toString(),
+        if (error is DioException) 'transport': error.type.name,
+        if (data is Map && data['code'] is int) 'code': data['code'],
+      });
+    }
+
     Future<Response<Object?>> send() {
       if (revision != _tokens.sessionRevision) {
         throw const StaleSessionRefreshException();
@@ -59,21 +82,35 @@ final class BillingRepositoryImpl implements BillingRepository {
     }
 
     try {
-      Response<Object?> response;
       try {
         response = await send();
       } on DioException catch (error) {
-        if (error.response?.statusCode != 401 ||
-            _refreshCoordinator == null ||
-            revision != _tokens.sessionRevision) {
-          rethrow;
+        final transient =
+            body == null &&
+            (const {
+                  DioExceptionType.connectionTimeout,
+                  DioExceptionType.receiveTimeout,
+                  DioExceptionType.connectionError,
+                  DioExceptionType.sendTimeout,
+                }.contains(error.type) ||
+                const {502, 503, 504}.contains(error.response?.statusCode));
+        if (transient) {
+          diagnostic('retryRead', error: error);
+          await Future<void>.delayed(const Duration(milliseconds: 350));
+          response = await send();
+        } else {
+          if (error.response?.statusCode != 401 ||
+              _refreshCoordinator == null ||
+              revision != _tokens.sessionRevision) {
+            rethrow;
+          }
+          if (accessToken == _tokens.accessToken) {
+            await _refreshCoordinator.refreshOnce();
+          }
+          accessToken = _tokens.accessToken;
+          // Verify is idempotent for the same purchase token. Retry only this account.
+          response = await send();
         }
-        if (accessToken == _tokens.accessToken) {
-          await _refreshCoordinator.refreshOnce();
-        }
-        accessToken = _tokens.accessToken;
-        // Verify is idempotent for the same purchase token. Retry only this account.
-        response = await send();
       }
       if (revision != _tokens.sessionRevision) {
         throw const BillingException(BillingProblem.unknown);
@@ -82,14 +119,11 @@ final class BillingRepositoryImpl implements BillingRepository {
       if (envelope['success'] != true) {
         throw const FormatException('Billing response not acknowledged');
       }
-      return Result.success(decode(envelope['data']! as Map<String, dynamic>));
+      final result = decode(envelope['data']! as Map<String, dynamic>);
+      diagnostic('requestOk');
+      return Result.success(result);
     } on Object catch (error) {
-      if (useAppleEndpoints && path == _productsPath) {
-        logAppleBilling('catalogFailed', {
-          'type': error.runtimeType.toString(),
-          if (error is DioException) 'status': error.response?.statusCode,
-        });
-      }
+      diagnostic('requestFailed', error: error);
       final mapped = ExceptionMapper.toFailure(error);
       final data = error is DioException ? error.response?.data : null;
       final problem = switch (data is Map ? data['code'] : null) {
@@ -126,7 +160,10 @@ final class BillingRepositoryImpl implements BillingRepository {
         (json[useAppleEndpoints ? 'appAccountToken' : 'obfuscatedAccountId'])
             as String?;
     final accountValid = useAppleEndpoints
-        ? accountId != null && accountId.trim().isNotEmpty
+        ? accountId != null &&
+              RegExp(
+                r'^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$',
+              ).hasMatch(accountId)
         : accountId != null && RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(accountId);
     if (packageName == null || packageName.trim().isEmpty || !accountValid) {
       throw const FormatException('Invalid billing account configuration');
@@ -197,6 +234,7 @@ final class BillingRepositoryImpl implements BillingRepository {
         state: json['state']! as String,
         entitled: json['entitled']! as bool,
         autoRenewing: json['autoRenewing']! as bool,
+        sandbox: useAppleEndpoints && json['environment'] == 'SANDBOX',
         expiresAt: json['expiresAt'] == null
             ? null
             : DateTime.parse(json['expiresAt']! as String),

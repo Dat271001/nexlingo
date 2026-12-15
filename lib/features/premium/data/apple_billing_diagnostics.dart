@@ -6,7 +6,9 @@ import 'package:flutter/services.dart';
 /// Release-visible StoreKit diagnostics. Pass only public catalog metadata;
 /// never accounts, receipts, transactions, request bodies or error messages.
 void logAppleBilling(String event, Map<String, Object?> metadata) {
-  debugPrint('[Billing][Apple] ${jsonEncode({'event': event, ...metadata})}');
+  debugPrint(
+    '[Billing][Apple] ${jsonEncode({'event': event, 'platform': defaultTargetPlatform.name, ...metadata})}',
+  );
 }
 
 String? appleBillingErrorCode(String? code) => code == null

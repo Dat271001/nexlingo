@@ -55,6 +55,26 @@ void main() {
   tearDown(AppNotification.removeCurrent);
 
   group('LoginPage', () {
+    testWidgets(
+      'iOS offers email recovery without social login or separator',
+      (tester) async {
+        await _pumpLoginPage(
+          tester,
+          onForgotPasswordPressed: (_) {},
+          viewSize: const Size(820, 1180),
+        );
+        expect(find.byKey(const Key('loginGoogleButton')), findsNothing);
+        expect(find.byType(Divider), findsNothing);
+        expect(
+          find.byKey(const Key('loginForgotPasswordButton')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('loginEmailField')), findsOneWidget);
+        expect(LoginBloc.googleEnabled, isFalse);
+      },
+      variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+    );
+
     testWidgets('recovery link is plain text and passes the trimmed email', (
       tester,
     ) async {

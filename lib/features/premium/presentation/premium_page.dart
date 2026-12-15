@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -7,6 +8,7 @@ import 'package:nexlingo/core/navigation/app_external_links.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/shared/notifications/notifications.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
@@ -34,6 +36,17 @@ final class _PremiumPageState extends State<PremiumPage>
     with WidgetsBindingObserver {
   BillingPlan? _selected;
   bool _startingCheckout = false;
+
+  Future<void> _openLegal(Uri uri) async {
+    try {
+      if (await widget.openLink(uri)) return;
+    } on Object {
+      // Use the shared link failure message for launcher errors.
+    }
+    if (mounted) {
+      AppNotification.showError(message: context.l10n.profileOpenLinkFailed);
+    }
+  }
 
   Future<void> _checkout(BillingProduct product) async {
     if (_startingCheckout) {
@@ -84,8 +97,16 @@ final class _PremiumPageState extends State<PremiumPage>
             purchaseSupported: false,
           ),
         )
-      : BlocBuilder<BillingCubit, BillingState>(
+      : BlocConsumer<BillingCubit, BillingState>(
           bloc: widget.cubit,
+          listenWhen: (previous, next) =>
+              next.load == BillingLoad.initial &&
+              next.noticeId == 0 &&
+              next.action == BillingAction.idle,
+          listener: (_, state) {
+            _selected = null;
+            unawaited(widget.cubit?.load());
+          },
           builder: _page,
         );
 
@@ -95,15 +116,27 @@ final class _PremiumPageState extends State<PremiumPage>
     final colors = theme.colorScheme;
     final busy = _startingCheckout || state.busy;
     final products = state.catalog?.products ?? const <BillingProduct>[];
+    final apple = defaultTargetPlatform == TargetPlatform.iOS;
+    final retry =
+        !state.loading &&
+        state.load != BillingLoad.unsupported &&
+        (state.planUnavailable ||
+            state.load == BillingLoad.failed ||
+            (state.load == BillingLoad.ready &&
+                (products.isEmpty ||
+                    products.any(
+                      (p) => !state.offers.any((o) => o.productId == p.id),
+                    ))));
     final coldLoading = state.loading && products.isEmpty;
     const plans = BillingPlan.values;
     final selected =
         (plans.contains(_selected) ? _selected : null) ??
         products.where(state.offered).firstOrNull?.plan ??
-        state.plan ??
-        BillingPlan.basic;
+        state.displayedPlan ??
+        BillingPlan.premium;
     final product = products.where((p) => p.plan == selected).firstOrNull;
-    final renewal = selected == state.plan && selected != BillingPlan.basic;
+    final renewal =
+        selected == state.displayedPlan && selected != BillingPlan.basic;
     final hasPrice =
         product != null &&
         state.offers.any(
@@ -112,6 +145,7 @@ final class _PremiumPageState extends State<PremiumPage>
         );
     final canRenew =
         renewal &&
+        !state.planUnavailable &&
         hasPrice &&
         state.load == BillingLoad.ready &&
         state.purchaseSupported &&
@@ -120,8 +154,8 @@ final class _PremiumPageState extends State<PremiumPage>
         state.action != BillingAction.pending &&
         state.subscription?.productId == product.id;
     final canManageLowerPlan =
-        state.plan != null &&
-        selected.index < state.plan!.index &&
+        state.displayedPlan != null &&
+        selected.index < state.displayedPlan!.index &&
         state.subscription != null &&
         state.catalog != null &&
         state.purchaseSupported &&
@@ -221,6 +255,11 @@ final class _PremiumPageState extends State<PremiumPage>
                                   ),
                                 ],
                               ),
+                              if (state.sandboxSubscription case final test?)
+                                Text(
+                                  '${l.billingTestSubscription} · ${billingPlanLabel(context, test.plan)}',
+                                  style: theme.textTheme.bodyMedium,
+                                ),
                               if (state.subscription
                                   case final subscription?) ...[
                                 if (subscription.expiresAt case final date?)
@@ -372,6 +411,56 @@ final class _PremiumPageState extends State<PremiumPage>
                                     ],
                                   ),
                                 ),
+                              if (retry)
+                                TextButton.icon(
+                                  key: const Key('billingReload'),
+                                  icon: const Icon(Icons.refresh_rounded),
+                                  label: Text(l.billingReload),
+                                  onPressed: busy ? null : widget.cubit?.load,
+                                ),
+                              if (apple && !coldLoading) ...[
+                                const SizedBox(height: AppSpacing.space4),
+                                Text(
+                                  l.billingAppleRenewal,
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                                Wrap(
+                                  alignment: WrapAlignment.center,
+                                  children: [
+                                    if (state.purchaseSupported)
+                                      TextButton(
+                                        key: const Key('billingRestore'),
+                                        onPressed:
+                                            state.canRestore && !state.preparing
+                                            ? widget.cubit?.restore
+                                            : null,
+                                        child: Text(l.billingRestore),
+                                      ),
+                                    if (state.subscription == null)
+                                      TextButton(
+                                        key: const Key('billingManage'),
+                                        onPressed: state.managing || busy
+                                            ? null
+                                            : () => widget.cubit?.manage(
+                                                widget.openLink,
+                                              ),
+                                        child: Text(l.billingManage),
+                                      ),
+                                    TextButton(
+                                      key: const Key('billingTerms'),
+                                      onPressed: () =>
+                                          _openLegal(AppExternalLinks.terms),
+                                      child: Text(l.profileTermsOfService),
+                                    ),
+                                    TextButton(
+                                      key: const Key('billingPrivacy'),
+                                      onPressed: () =>
+                                          _openLegal(AppExternalLinks.privacy),
+                                      child: Text(l.profilePrivacyPolicy),
+                                    ),
+                                  ],
+                                ),
+                              ],
                               const SizedBox(height: AppSpacing.space6),
                             ],
                           ),
@@ -446,11 +535,11 @@ final class _PremiumPageState extends State<PremiumPage>
                     buttonKey: const Key('billingPlanStatus'),
                     label: state.action == BillingAction.pending
                         ? billingActionText(l, state.action)
-                        : state.plan != null &&
-                              selected.index < state.plan!.index &&
+                        : state.displayedPlan != null &&
+                              selected.index < state.displayedPlan!.index &&
                               state.subscription != null
                         ? l.billingManage
-                        : selected == state.plan
+                        : selected == state.displayedPlan
                         ? l.billingYourPlan
                         : l.billingUnavailable,
                     onPressed: canManageLowerPlan
@@ -474,6 +563,9 @@ IconData _planIcon(BillingPlan plan) => switch (plan) {
 
 String _pricePeriod(BuildContext context, StoreOffer offer) {
   final l = context.l10n;
+  if (defaultTargetPlatform == TargetPlatform.iOS && offer.period == 'P1M') {
+    return l.billingAppleMonth;
+  }
   final match = RegExp(r'^P(\d+)([DWMY])$').firstMatch(offer.period);
   final count = match == null ? 0 : int.parse(match[1]!);
   return switch (match?[2]) {
@@ -560,7 +652,7 @@ final class _PlanOption extends StatelessWidget {
               child: Text('--', textAlign: TextAlign.center),
             ),
           );
-    final badge = state.plan == plan
+    final badge = state.displayedPlan == plan
         ? Container(
             key: ValueKey('billingCurrentBadge-${plan.name}'),
             padding: const EdgeInsets.symmetric(
