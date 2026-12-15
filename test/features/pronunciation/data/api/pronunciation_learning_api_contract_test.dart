@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_pair.dart';
+import 'package:nexlingo/core/network/dio_factory.dart';
 import 'package:nexlingo/core/network/interceptors/auth_interceptor.dart';
+import 'package:nexlingo/core/network/network_config.dart';
 import 'package:nexlingo/features/pronunciation/data/api/pronunciation_learning_api.dart';
 import 'package:nexlingo/features/pronunciation/data/data_sources/pronunciation_learning_remote_data_source.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_learning_dtos.dart';
@@ -16,18 +18,26 @@ class MockPronunciationLearningApi extends Mock
 
 void main() {
   test(
-    'TTS stream reads the current bearer per request, never a token query',
+    'TTS requests MPEG bytes with the current bearer and keeps JSON defaults',
     () async {
       final tokens = TokenManager(FakeTokenStorage());
       final adapter = FakeDioAdapter(responseData: (_) => {'audio': 'fixture'});
-      final dio = Dio()..httpClientAdapter = adapter;
-      dio.interceptors.add(AuthInterceptor(tokens));
+      final dio = const DioFactory().create(
+        const NetworkConfig(baseUrl: 'https://api.example.test'),
+        tokenManager: tokens,
+      )..httpClientAdapter = adapter;
+      addTearDown(dio.close);
       final api = PronunciationLearningApi(dio);
       for (final access in ['before-refresh', 'after-refresh']) {
         await tokens.establishSession(
           TokenPair(accessToken: access, refreshToken: 'refresh'),
         );
         await api.getTtsStream(text: 'hello');
+        expect(
+          adapter.requests.last.headers[Headers.acceptHeader],
+          'audio/mpeg',
+        );
+        expect(adapter.requests.last.responseType, ResponseType.bytes);
         expect(
           adapter.requests.last.headers['authorization'],
           'Bearer $access',
@@ -39,7 +49,11 @@ void main() {
           'voice': 'MALE',
         });
       }
-      dio.close();
+      expect(
+        dio.options.headers[Headers.acceptHeader],
+        Headers.jsonContentType,
+      );
+      expect(dio.options.responseType, ResponseType.json);
     },
   );
   test('remote source delegates phoneme filters to the IPA API', () async {

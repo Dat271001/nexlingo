@@ -715,6 +715,19 @@ void main() {
       );
       await tester.pump();
       expect(playback.playedFiles, contains('student-sheep.wav'));
+      playback._playbackController.add(PlaybackState.playing);
+      await tester.pumpAndSettle();
+      expect(find.text('Dừng'), findsOneWidget);
+      playback._playbackController.add(PlaybackState.completed);
+      await tester.pumpAndSettle();
+      expect(find.text('Nghe lại giọng bạn'), findsOneWidget);
+      await tester.tap(
+        find.byKey(const Key('ipaResultPlayUserRecordingButton')),
+      );
+      await tester.pump();
+      expect(playback.playedFiles, hasLength(2));
+      playback._playbackController.add(PlaybackState.playing);
+      await tester.pumpAndSettle();
 
       await tester.ensureVisible(
         find.byKey(const Key('ipaResultPlayReferenceAudioButton')),
@@ -727,6 +740,13 @@ void main() {
         playback.playedUrls,
         contains('https://audio.example.test/sheep.mp3'),
       );
+      playback._playbackController.add(PlaybackState.playing);
+      await tester.pumpAndSettle();
+      expect(find.text('Dừng'), findsOneWidget);
+      playback._playbackController.add(PlaybackState.completed);
+      await tester.pumpAndSettle();
+      expect(find.text('Nghe mẫu chuẩn'), findsOneWidget);
+      expect(find.text('Dừng'), findsNothing);
     },
   );
 

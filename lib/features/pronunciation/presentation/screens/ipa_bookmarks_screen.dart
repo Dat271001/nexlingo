@@ -136,12 +136,10 @@ final class _ReadyIpaBookmarks extends StatelessWidget {
               padding: ContentConstraints.pagePadding(info.width),
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final columns =
-                      ((constraints.maxWidth + AppSpacing.space3) /
-                              (info.textScaler.scale(128) + AppSpacing.space3))
-                          .floor()
-                          .clamp(1, 4)
-                          .toInt();
+                  final columns = IpaPhonemeCard.columnsFor(
+                    constraints.maxWidth,
+                    info.textScaler,
+                  );
                   final tileWidth =
                       (constraints.maxWidth -
                           AppSpacing.space3 * (columns - 1)) /

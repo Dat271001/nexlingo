@@ -39,6 +39,8 @@ final class IpaPhonemeDetailResponseDto {
     this.nameVi,
     this.audioMaleUrl,
     this.audioFemaleUrl,
+    this.audioMaleTtsUrl,
+    this.audioFemaleTtsUrl,
     this.videoMouthUrl,
     this.isCommonVnError,
     this.pronunciationTipVi,
@@ -52,6 +54,8 @@ final class IpaPhonemeDetailResponseDto {
   final String? nameVi;
   final String? audioMaleUrl;
   final String? audioFemaleUrl;
+  final String? audioMaleTtsUrl;
+  final String? audioFemaleTtsUrl;
   final String? videoMouthUrl;
   final bool? isCommonVnError;
   final String? pronunciationTipVi;

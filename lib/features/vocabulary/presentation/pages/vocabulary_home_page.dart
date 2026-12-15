@@ -64,89 +64,90 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
       backgroundColor: _background(context),
       child: Scaffold(
         backgroundColor: _background(context),
-        body: SafeArea(
-          top: false,
-          child: VocabularyBody(
-            child: BlocBuilder<VocabularyHomeCubit, VocabularyHomeState>(
-              bloc: cubit,
-              buildWhen: (previous, current) =>
-                  previous.summary != current.summary,
-              builder: (context, state) {
-                final l = context.l10n;
-                final summary = state.summary.data;
-                final due = summary?.dueTodayCount;
-                return NexLingoRefreshIndicator(
-                  onRefresh: () => _refresh(force: true),
-                  child: ListView(
-                    key: const PageStorageKey('learnOverview'),
-                    padding: ContentConstraints.pagePadding(
-                      MediaQuery.sizeOf(context).width,
-                    ),
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    children: [
-                      if (state.summary.loading && summary == null)
-                        const _VocabularyOverviewSkeleton(),
-                      if (state.summary.failure != null)
-                        VocabularyNotice(
-                          key: const Key('learnSummaryError'),
-                          message: l.vocabLoadError,
-                          error: true,
-                          onRetry: () => _refresh(force: true),
+        body: VocabularyBody(
+          child: LayoutBuilder(
+            builder: (context, constraints) =>
+                BlocBuilder<VocabularyHomeCubit, VocabularyHomeState>(
+                  bloc: cubit,
+                  buildWhen: (previous, current) =>
+                      previous.summary != current.summary,
+                  builder: (context, state) {
+                    final l = context.l10n;
+                    final summary = state.summary.data;
+                    final due = summary?.dueTodayCount;
+                    return NexLingoRefreshIndicator(
+                      onRefresh: () => _refresh(force: true),
+                      child: ListView(
+                        key: const PageStorageKey('learnOverview'),
+                        padding: ContentConstraints.pagePadding(
+                          constraints.maxWidth,
                         ),
-                      if (!state.summary.loading || summary != null) ...[
-                        MotionReveal(
-                          key: const ValueKey('vocabularyProgressReveal'),
-                          child: _LearningProgress(
-                            summary: summary,
-                            onTap: () => _open(AppRoutes.vocabularyProgress),
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: [
+                          if (state.summary.loading && summary == null)
+                            const _VocabularyOverviewSkeleton(),
+                          if (state.summary.failure != null)
+                            VocabularyNotice(
+                              key: const Key('learnSummaryError'),
+                              message: l.vocabLoadError,
+                              error: true,
+                              onRetry: () => _refresh(force: true),
+                            ),
+                          if (!state.summary.loading || summary != null) ...[
+                            MotionReveal(
+                              key: const ValueKey('vocabularyProgressReveal'),
+                              child: _LearningProgress(
+                                summary: summary,
+                                onTap: () =>
+                                    _open(AppRoutes.vocabularyProgress),
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.space4),
+                            MotionReveal(
+                              key: const ValueKey('vocabularyReviewReveal'),
+                              child: _VocabularyReview(
+                                due: due,
+                                onTap: () => _open(AppRoutes.vocabularyReview),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: AppSpacing.space5),
+                          _OverviewSectionTitle(l.learnModes),
+                          const SizedBox(height: AppSpacing.space3),
+                          MotionReveal(
+                            key: const ValueKey('vocabularyDictionaryReveal'),
+                            child: _LearningModeCard(
+                              key: const Key('vocabBrowseWords'),
+                              icon: Icons.auto_stories_rounded,
+                              title: l.vocabDictionary,
+                              subtitle: l.vocabDictionarySubtitle,
+                              onTap: () => _open(AppRoutes.vocabularyWords),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: AppSpacing.space4),
-                        MotionReveal(
-                          key: const ValueKey('vocabularyReviewReveal'),
-                          child: _VocabularyReview(
-                            due: due,
-                            onTap: () => _open(AppRoutes.vocabularyReview),
+                          const Divider(height: 1, indent: 72),
+                          MotionReveal(
+                            key: const ValueKey('vocabularyGamesReveal'),
+                            child: _LearningModeCard(
+                              key: const Key('learnGames'),
+                              icon: Icons.sports_esports_rounded,
+                              title: l.vocabGames,
+                              subtitle: l.homeGamesSubtitle,
+                              onTap: () => _open(AppRoutes.vocabularyGames),
+                            ),
                           ),
-                        ),
-                      ],
-                      const SizedBox(height: AppSpacing.space5),
-                      _OverviewSectionTitle(l.learnModes),
-                      const SizedBox(height: AppSpacing.space3),
-                      MotionReveal(
-                        key: const ValueKey('vocabularyDictionaryReveal'),
-                        child: _LearningModeCard(
-                          key: const Key('vocabBrowseWords'),
-                          icon: Icons.auto_stories_rounded,
-                          title: l.vocabDictionary,
-                          subtitle: l.vocabDictionarySubtitle,
-                          onTap: () => _open(AppRoutes.vocabularyWords),
-                        ),
+                          const SizedBox(height: AppSpacing.space5),
+                          _OverviewSectionTitle(l.learnExplore),
+                          const SizedBox(height: AppSpacing.space3),
+                          _LearningExplore(
+                            onTopics: () => _open(AppRoutes.vocabularyTopics),
+                            onFlashcards: () =>
+                                _open(AppRoutes.vocabularyFlashcards),
+                          ),
+                        ],
                       ),
-                      const Divider(height: 1, indent: 72),
-                      MotionReveal(
-                        key: const ValueKey('vocabularyGamesReveal'),
-                        child: _LearningModeCard(
-                          key: const Key('learnGames'),
-                          icon: Icons.sports_esports_rounded,
-                          title: l.vocabGames,
-                          subtitle: l.homeGamesSubtitle,
-                          onTap: () => _open(AppRoutes.vocabularyGames),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.space5),
-                      _OverviewSectionTitle(l.learnExplore),
-                      const SizedBox(height: AppSpacing.space3),
-                      _LearningExplore(
-                        onTopics: () => _open(AppRoutes.vocabularyTopics),
-                        onFlashcards: () =>
-                            _open(AppRoutes.vocabularyFlashcards),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
+                    );
+                  },
+                ),
           ),
         ),
       ),

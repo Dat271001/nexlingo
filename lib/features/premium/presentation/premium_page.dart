@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/navigation/app_external_links.dart';
+import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
@@ -383,7 +384,9 @@ final class _PremiumPageState extends State<PremiumPage>
               if (coldLoading)
                 Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 840),
+                    constraints: const BoxConstraints(
+                      maxWidth: ContentConstraints.formMaxWidth,
+                    ),
                     child: Padding(
                       padding: const EdgeInsets.all(AppSpacing.space4),
                       child: NexLingoSkeleton(
@@ -400,7 +403,9 @@ final class _PremiumPageState extends State<PremiumPage>
               else if (product != null && (state.offered(product) || renewal))
                 Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 840),
+                    constraints: const BoxConstraints(
+                      maxWidth: ContentConstraints.formMaxWidth,
+                    ),
                     child: Padding(
                       padding: const EdgeInsets.all(AppSpacing.space4),
                       child: NexLingoPrimaryButton(

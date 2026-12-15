@@ -1,17 +1,26 @@
 name: Flutter CI
+# PR runs are indexed by head SHA. Record the merge SHA actually checked out.
+run-name: >-
+  ${{ github.event_name == 'pull_request' && format('PR #{0} into {1} at {2}', github.event.pull_request.number, github.base_ref, github.sha) || format('{0} {1} at {2}', github.event_name, github.ref_name, github.sha) }}
 
 on:
   pull_request:
     branches: [main-dev, staging, main]
   push:
-    branches: [main-dev, staging, main]
+    branches: [staging, main]
+  workflow_dispatch:
+    inputs:
+      publish_staging:
+        description: Publish the current staging commit after full CI
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref_name == 'main-dev' }}
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:
@@ -22,67 +31,104 @@ jobs:
     name: Format, Analyze, Test, Build
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
 
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-          fetch-depth: 0
+          ref: ${{ github.sha }}
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
+
+      - name: Check event and merge parents
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PUBLISH: ${{ inputs.publish_staging }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            test "$(git rev-parse HEAD^1)" = "$BASE"
+            test "$(git rev-parse HEAD^2)" = "$HEAD"
+            if [[ "$GITHUB_BASE_REF" != main-dev ]]; then
+              [[ "$SOURCE_REPO" == "$GITHUB_REPOSITORY" ]]
+              case "$GITHUB_BASE_REF:$GITHUB_HEAD_REF" in
+                staging:main-dev|main:staging) ;;
+                *) echo "Invalid promotion source."; exit 1 ;;
+              esac
+            fi
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$GITHUB_REF" =~ ^refs/heads/(main-dev|staging|main)$ ]]
+            [[ "$PUBLISH" != true || "$GITHUB_REF" == refs/heads/staging ]]
+          fi
+
+      - name: Verify promotion
+        id: promotion
+        if: github.event_name == 'pull_request' && github.base_ref != 'main-dev'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTFLIGHT_ENABLED: ${{ vars.TESTFLIGHT_ENABLED }}
+        run: python3 tool/ci/promotion.py
 
       - name: Determine test scope
         id: impact
+        if: steps.promotion.outputs.mode != 'verified'
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          BRANCH: ${{ github.base_ref || github.ref_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          BRANCH: ${{ github.base_ref }}
         run: python3 tool/ci/impact.py "$BASE" "$BRANCH"
 
       - name: Verify pipeline decisions offline
-        if: steps.impact.outputs.mode != 'docs'
         run: python3 -m unittest discover -s tool/ci
 
       - name: Install Java
-        if: steps.impact.outputs.mode != 'docs'
+        if: steps.promotion.outputs.mode != 'verified'
         uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Install Flutter
-        if: steps.impact.outputs.mode != 'docs'
+        if: steps.promotion.outputs.mode != 'verified'
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version-file: .fvmrc
           channel: stable
           cache: true
+          pub-cache: true
+          pub-cache-key: pub-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.fvmrc', 'pubspec.lock') }}
 
       - name: Show Flutter version
-        if: steps.impact.outputs.mode != 'docs'
+        if: steps.promotion.outputs.mode != 'verified'
         run: flutter --version
 
       - name: Restore pub dependencies
-        if: steps.impact.outputs.mode != 'docs'
+        if: steps.promotion.outputs.mode != 'verified'
         run: flutter pub get --enforce-lockfile
 
       - name: Run code generation
-        if: steps.impact.outputs.mode != 'docs'
+        if: steps.promotion.outputs.mode != 'verified'
         run: dart run build_runner build
 
       - name: Verify generated files are current
-        if: steps.impact.outputs.mode != 'docs'
+        if: steps.promotion.outputs.mode != 'verified'
         # Check Dart outputs, not dependency resolution or platform metadata.
         run: git diff --exit-code -- '*.dart'
 
       - name: Check formatting
-        if: steps.impact.outputs.mode != 'docs'
+        if: steps.promotion.outputs.mode != 'verified'
         run: git ls-files -z '*.dart' | xargs -0 -r dart format --output=none --set-exit-if-changed
 
       - name: Analyze
-        if: steps.impact.outputs.mode != 'docs'
+        if: steps.promotion.outputs.mode != 'verified'
         run: flutter analyze --no-pub
 
       - name: Prepare Rive test runtime
-        if: steps.impact.outputs.mode != 'docs'
+        if: steps.promotion.outputs.mode != 'verified' && steps.impact.outputs.mode != 'docs'
         # A restored Pub cache may contain Rive's setup marker without this
         # workspace's test libraries. Force setup to run its copy step again.
         run: |
@@ -91,7 +137,7 @@ jobs:
 
       # Test output stays in the Actions run logs; do not store it as an artifact.
       - name: Test
-        if: steps.impact.outputs.mode != 'docs'
+        if: steps.promotion.outputs.mode != 'verified' && steps.impact.outputs.mode != 'docs'
         run: |
           python3 - <<'PY'
           import json, os, pathlib, subprocess
@@ -99,9 +145,24 @@ jobs:
           subprocess.run(['flutter','test','--no-pub','--reporter','expanded', *tests], check=True)
           PY
 
+      # Preserve the profile artifact currently built on main. No production track enabled.
+      - name: Build Android profile APK
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: flutter build apk --no-pub --profile --flavor development -t lib/main_development.dart
+
+      - name: Upload APK artifact
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nexlingo-profile-apk
+          path: build/app/outputs/flutter-apk/app-development-profile.apk
+          if-no-files-found: error
+
   internal:
     name: Publish Google Play Internal Testing
-    if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+    if: >-
+      github.ref == 'refs/heads/staging' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_staging))
     needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -204,7 +265,11 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
-          cache-dependency-path: android/**/*.gradle*
+          cache-dependency-path: |
+            android/**/*.gradle*
+            android/gradle/wrapper/gradle-wrapper.properties
+            android/gradle.properties
+            pubspec.lock
 
       - name: Install exact Flutter SDK
         if: steps.plan.outputs.mode == 'build'
@@ -213,6 +278,8 @@ jobs:
           flutter-version-file: .fvmrc
           channel: stable
           cache: true
+          pub-cache: true
+          pub-cache-key: pub-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.fvmrc', 'pubspec.lock') }}
 
       - name: Build signed production AAB
         if: steps.plan.outputs.mode == 'build'
@@ -235,3 +302,61 @@ jobs:
         run: |
           rm -f -- android/key.properties android/app/upload-keystore.jks .env.production
           rm -f -- "$RUNNER_TEMP/play-service-account.json"
+
+  testflight:
+    name: Publish TestFlight
+    needs: validate
+    # Repository opt-in only after staging has an authorized App Store Connect key.
+    if: >-
+      vars.TESTFLIGHT_ENABLED == 'true' &&
+      github.ref == 'refs/heads/staging' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_staging))
+    runs-on: macos-15
+    timeout-minutes: 60
+    environment: staging
+    concurrency:
+      group: nexlingo-testflight
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+
+      - name: Install exact Flutter SDK
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version-file: .fvmrc
+          channel: stable
+          cache: true
+          pub-cache: true
+          pub-cache-key: pub-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.fvmrc', 'pubspec.lock') }}
+
+      - name: Cache CocoaPods downloads
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: pods-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ios/Podfile', 'ios/Podfile.lock', 'pubspec.lock', '.fvmrc') }}
+
+      - name: Prepare iOS release
+        env:
+          PRODUCTION_ENV_BASE64: ${{ secrets.PRODUCTION_ENV_BASE64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/production.env"' EXIT
+          printf '%s' "${PRODUCTION_ENV_BASE64:?}" | base64 -D > "$RUNNER_TEMP/production.env"
+          unset PRODUCTION_ENV_BASE64
+          flutter pub get --enforce-lockfile
+          # Flutter also runs CocoaPods when generating the release configuration.
+          flutter build ios --release --config-only --no-codesign --no-pub \
+            -t lib/main_production.dart --dart-define-from-file="$RUNNER_TEMP/production.env"
+          git diff --exit-code -- ios/Podfile.lock pubspec.lock
+
+      - name: Archive and upload to App Store Connect for TestFlight
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY_BASE64: ${{ secrets.ASC_PRIVATE_KEY_BASE64 }}
+        run: bash tool/ci/testflight.sh

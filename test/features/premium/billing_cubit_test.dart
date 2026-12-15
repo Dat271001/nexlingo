@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/premium/domain/billing_models.dart';
@@ -24,6 +25,117 @@ void main() {
     await cubit.setAccount('1');
     await cubit.load();
   }
+
+  group('StoreKit feedback', () {
+    setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.iOS);
+    tearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    test(
+      'login and replay verify silently, explicit restore reports once',
+      () async {
+        final notices = <BillingNotice>[];
+        cubit.stream.listen((s) {
+          if (s.notice case final notice?) notices.add(notice);
+        });
+        store.restored = [restoredPremium, purchasedPremium];
+        await Future.wait([cubit.setAccount('1'), cubit.load()]);
+        expect(repository.verified, hasLength(1));
+        expect(events.where((v) => v == 'plan'), hasLength(1));
+        expect(store.completed, hasLength(1));
+        expect(cubit.state.plan, BillingPlan.premium);
+        expect(notices, isEmpty);
+        await cubit.restore();
+        await Future<void>.delayed(Duration.zero);
+        expect(notices, [BillingNotice.restored]);
+        expect(repository.verified, hasLength(2));
+      },
+    );
+
+    test('restore cannot swallow a transaction requiring completion', () async {
+      store.restored = const [
+        StorePurchase(
+          productId: 'premium',
+          token: 'fake-token-premium',
+          status: StorePurchaseStatus.restored,
+          needsCompletion: false,
+        ),
+        purchasedPremium,
+        purchasedPremium,
+      ];
+      await ready();
+      expect(store.completed, [purchasedPremium]);
+      expect(cubit.state.noticeId, 0);
+      expect(cubit.state.plan, BillingPlan.premium);
+    });
+
+    test('StoreKit checkout errors remain visible', () async {
+      await ready();
+      store.buyError = const BillingException(BillingProblem.storeUnavailable);
+      await cubit.buy(premiumProduct);
+      expect(cubit.state.problem, BillingProblem.storeUnavailable);
+      expect(cubit.state.suppressProblemFeedback, isFalse);
+      expect(cubit.state.storeCheckoutFailure, isFalse);
+      expect(cubit.state.action, BillingAction.idle);
+    });
+
+    test(
+      'only a new verified checkout shows success, even across replays',
+      () async {
+        await ready();
+        final notices = <BillingNotice>[];
+        cubit.stream.listen((s) {
+          if (s.notice case final notice?) notices.add(notice);
+        });
+        await cubit.buy(premiumProduct);
+        repository.verifyGate = Completer();
+        store.controller.add([purchasedPremium, purchasedPremium]);
+        await Future<void>.delayed(Duration.zero);
+        expect(notices, isEmpty);
+        expect(repository.verified, hasLength(1));
+        repository.verifyGate!.complete(
+          const Result.success(premiumEntitlement),
+        );
+        await Future<void>.delayed(Duration.zero);
+        expect(notices, [BillingNotice.success]);
+        store.controller.add([purchasedPremium]);
+        await Future<void>.delayed(Duration.zero);
+        expect(notices, [BillingNotice.success]);
+        expect(repository.verified, hasLength(2));
+        expect(cubit.state.action, BillingAction.idle);
+      },
+    );
+
+    test(
+      'an older transaction and a renewal cannot consume checkout feedback',
+      () async {
+        await ready();
+        await cubit.buy(premiumProduct);
+        for (final event in const [
+          StorePurchase(
+            productId: 'premium',
+            token: 'old',
+            purchasedAtMs: 1,
+            status: StorePurchaseStatus.purchased,
+          ),
+          StorePurchase(
+            productId: 'premium',
+            token: 'renew',
+            isRenewal: true,
+            status: StorePurchaseStatus.purchased,
+          ),
+        ]) {
+          store.controller.add([event]);
+          await Future<void>.delayed(Duration.zero);
+          expect(cubit.state.noticeId, 0);
+          expect(cubit.state.action, BillingAction.waiting);
+        }
+        store.controller.add([purchasedPremium]);
+        await Future<void>.delayed(Duration.zero);
+        expect(cubit.state.notice, BillingNotice.success);
+        expect(repository.verified, hasLength(3));
+      },
+    );
+  });
 
   test(
     'background restore keeps ownership conflict recoverable without feedback',

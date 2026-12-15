@@ -74,10 +74,16 @@ final class StorePurchase {
     required this.productId,
     required this.token,
     required this.status,
+    this.transactionId,
+    this.purchasedAtMs,
+    this.isRenewal = false,
     this.needsCompletion = false,
     this.problem,
   });
   final String productId, token;
+  final String? transactionId;
+  final int? purchasedAtMs;
+  final bool isRenewal;
   final StorePurchaseStatus status;
   final bool needsCompletion;
   final BillingProblem? problem;
