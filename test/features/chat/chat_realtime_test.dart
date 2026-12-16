@@ -98,6 +98,33 @@ void main() {
       );
       expect(events.whereType<ChatMessageEvent>().single.message.id, 90);
       expect(events.whereType<ChatMessageEvent>().single.message.mine, isFalse);
+      socket.controller.add(
+        jsonEncode({
+          'type': 'chat.message.updated',
+          'eventId': 'wire-2',
+          'targetUserId': '56',
+          'data': {
+            'conversationId': 1,
+            'id': 90,
+            'senderId': 15,
+            'mine': true,
+            'deleted': true,
+          },
+        }),
+      );
+      final update = events.whereType<ChatMessageEvent>().last;
+      expect(update.updated, isTrue);
+      expect(update.message.mine, isFalse);
+      expect(update.message.deleted, isTrue);
+      socket.controller.add(
+        jsonEncode({
+          'type': 'chat.conversation.updated',
+          'eventId': 'wire-3',
+          'targetUserId': '56',
+          'data': {'conversationId': 1},
+        }),
+      );
+      expect(events.whereType<ChatRefreshEvent>().single.conversationId, 1);
       expect(logger.lines.join(), isNot(contains('private-text')));
       expect(logger.lines.join(), isNot(contains('private-host')));
       expect(logger.lines.join(), isNot(contains('ticket-1')));

@@ -23,6 +23,8 @@ import 'package:nexlingo/core/logging/boot_trace.dart';
 import 'package:nexlingo/core/logging/crash_error_handlers.dart';
 import 'package:nexlingo/core/logging/crash_reporting.dart';
 import 'package:nexlingo/core/network/backend_dio_qualifiers.dart';
+import 'package:nexlingo/core/network/interceptors/ios_learning_interceptor.dart';
+import 'package:nexlingo/core/preferences/ai_sharing_consent.dart';
 import 'package:nexlingo/core/preferences/app_preferences.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
@@ -213,7 +215,18 @@ Future<Widget> _prepareApp(
           ? const SessionLoginRequested()
           : const SessionRestorationRequested(),
     );
-    return NexlingoApp(config: config, dependencies: dependencies);
+    return NexlingoApp(
+      config: config,
+      dependencies: dependencies,
+      iosLearning: !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+          ? IosLearningInterceptor(
+              tokens: billingTokens,
+              consent: AiSharingConsent(preferences),
+              hasVerifiedSandbox: () =>
+                  dependencies.billingCubit!.hasVerifiedAppleSandbox,
+            )
+          : null,
+    );
   } on Object {
     // DI services and the OAuth callback owner survive retries. Per-attempt
     // subscriptions must finish closing before another attempt can start.

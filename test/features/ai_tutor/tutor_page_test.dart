@@ -186,11 +186,16 @@ void main() {
       expect(router.state.uri.path, '/ai-tutor/2');
       expect(find.byType(NexLingoSkeleton), findsOneWidget);
       expect(find.text('Chào bạn!'), findsNothing);
-      expect(find.text('NexLingo AI'), findsOneWidget);
+      expect(find.text('Gia sư NexLingo'), findsOneWidget);
       history.complete(Result.success(repo.history));
       await tester.pumpAndSettle();
       expect(find.text('Past simple practice'), findsNothing);
-      expect(find.text('NexLingo AI'), findsOneWidget);
+      expect(find.text('Gia sư NexLingo'), findsOneWidget);
+      final field = find.byKey(const Key('tutorComposer'));
+      expect(
+        tester.widget<TextField>(field).decoration?.hintText,
+        'Hỏi gia sư ...',
+      );
       expect(
         find.textContaining('Yesterday', findRichText: true),
         findsWidgets,

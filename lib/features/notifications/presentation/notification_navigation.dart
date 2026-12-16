@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
+import 'package:nexlingo/core/config/platform_features.dart';
 import 'package:nexlingo/features/classroom/presentation/pages/classroom_pages.dart';
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_entry.dart';
 import 'package:nexlingo/features/learning/domain/learning_module_type.dart';
@@ -91,7 +92,9 @@ String? notificationLocation(String? value, {NotificationTarget? target}) {
       NotificationRoute.league => AppRoutes.league,
       NotificationRoute.courseLeaderboard when (target.courseId ?? 0) > 0 =>
         ClassroomLocations.course(target.courseId!, view: 'leaderboard'),
-      NotificationRoute.chat when (target.conversationId ?? 0) > 0 =>
+      NotificationRoute.chat
+          when PlatformFeatures.userMessaging &&
+              (target.conversationId ?? 0) > 0 =>
         '/messages/${target.conversationId}',
       NotificationRoute.material
           when (target.courseId ?? 0) > 0 && (target.materialId ?? 0) > 0 =>

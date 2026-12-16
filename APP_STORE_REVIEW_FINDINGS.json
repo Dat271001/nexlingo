@@ -1,0 +1,5013 @@
+{
+  "audit_date": "2026-12-16",
+  "timezone": "Asia/Bangkok",
+  "guideline_revision": "2026-10-16",
+  "decision": "NO-GO",
+  "repos": {
+    "M": {
+      "name": "Mobile",
+      "branch": "audit/app-store-review",
+      "sha": "490abf574d892f882eedb4b4dbecdb83366d0ea8"
+    },
+    "B": {
+      "name": "Backend",
+      "branch": "dat_dev_v2",
+      "sha": "44a40fd04b3e3c34d94f20946b27f42e46704737"
+    },
+    "W": {
+      "name": "Web",
+      "branch": "main",
+      "sha": "e855e631a5491cea08bdec88e38db478b995c773"
+    }
+  },
+  "summary": {
+    "severity": {
+      "P0": 2,
+      "P1": 15,
+      "P2": 5,
+      "P3": 1
+    },
+    "findings_by_status": {
+      "FAIL": 2,
+      "RISK": 11,
+      "UNVERIFIED": 10
+    },
+    "requirements": {
+      "RISK": 24,
+      "FAIL": 5,
+      "UNVERIFIED": 93,
+      "NOT APPLICABLE": 93,
+      "PASS": 4
+    },
+    "requirements_total": 219,
+    "findings_total": 23,
+    "route_declarations": 91
+  },
+  "scope": "Static audit and anonymous HTTP probes. No device, signed archive, App Store Connect or authenticated commerce verification.",
+  "official_sources": [
+    "https://developer.apple.com/app-store/review/guidelines/",
+    "https://developer.apple.com/news/upcoming-requirements/",
+    "https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/",
+    "https://developer.apple.com/app-store/subscriptions/",
+    "https://developer.apple.com/documentation/storekit/",
+    "https://developer.apple.com/documentation/bundleresources/privacy-manifest-files",
+    "https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api",
+    "https://developer.apple.com/support/third-party-SDK-requirements/",
+    "https://developer.apple.com/design/human-interface-guidelines/",
+    "https://developer.apple.com/app-store/app-privacy-details/",
+    "https://developer.apple.com/support/offering-account-deletion-in-your-app/",
+    "https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/",
+    "https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/"
+  ],
+  "scans": [
+    {
+      "script": "scan_consent_compliance.py",
+      "exit_code": 0,
+      "hits": 0,
+      "assessment": "Không nhận dạng được việc truyền prompt từ backend."
+    },
+    {
+      "script": "scan_iap_compliance.py",
+      "exit_code": 0,
+      "hits": 2,
+      "assessment": "Hai cảnh báo MEDIUM là mã OTP, không mở khóa nội dung."
+    },
+    {
+      "script": "scan_login_compliance.py",
+      "exit_code": 0,
+      "hits": 0,
+      "assessment": "OAuth dùng trình duyệt. Rà thủ công cả UI, BLoC và callback tại S01."
+    },
+    {
+      "script": "scan_placeholder_content.py",
+      "exit_code": 0,
+      "hits": 4,
+      "assessment": "Ba TODO nghiệp vụ, một chuỗi giữ chỗ còn trong nguồn. Xem S06."
+    },
+    {
+      "script": "scan_privacy_compliance.py",
+      "exit_code": 1,
+      "hits": 1,
+      "assessment": "HIGH tại profile_avatar_picker.dart:3. Đã đối chiếu dòng 59 chọn gallery và Info.plist:95, chưa chứng minh cần camera."
+    },
+    {
+      "script": "scan_review_prompt_compliance.py",
+      "exit_code": 0,
+      "hits": 1,
+      "assessment": "INFO về API đánh giá. Không thấy ép đánh giá để học."
+    },
+    {
+      "script": "scan_ugc_moderation.py",
+      "exit_code": 1,
+      "hits": 1,
+      "assessment": "HIGH tại chat_routes.dart. Rà server và hai client xác nhận UG01."
+    }
+  ],
+  "findings": [
+    {
+      "id": "AI01",
+      "guidelines": [
+        "5.1.2(i)",
+        "5.1.1(ii)"
+      ],
+      "severity": "P0",
+      "status": "FAIL",
+      "feature": "Chia sẻ dữ liệu cho AI",
+      "components": [
+        "Mobile",
+        "Backend",
+        "Operations"
+      ],
+      "new_ios_build": true,
+      "backend_deployment": true,
+      "manual_configuration": true,
+      "sources": [
+        {
+          "repo": "M",
+          "path": "lib/features/authentication/presentation/widgets/registration_legal_notice.dart",
+          "line": 60
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/speaking/data/repositories/speaking_repository_impl.dart",
+          "line": 372
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/speaking/SpeakingTranscriber.java",
+          "line": 82
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/speaking/SpeakingAiClient.java",
+          "line": 106
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/course/AiCourseReviewService.java",
+          "line": 68
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/course/AiCourseReviewService.java",
+          "line": 107
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/tutor/TutorOrchestrator.java",
+          "line": 150
+        }
+      ],
+      "evidence": "Trang đăng ký dẫn đến điều khoản và chính sách. Luồng nói gửi âm thanh, dịch vụ nhận xét ghép tên thật và kết quả vào prompt. Không tìm thấy bước đồng ý riêng cho AI hoặc kiểm tra quyền trước khi gửi, kể cả việc nền và nhà cung cấp dự phòng.",
+      "rejection_risk": "Apple yêu cầu thông báo rõ nơi nhận và cho phép trước khi chia sẻ dữ liệu cá nhân với AI bên thứ ba. Quyền micro chỉ cấp quyền thu âm.",
+      "remediation": "Xin phép có giải thích theo mục đích trước lần gửi đầu, gồm bên nhận dự phòng. Lưu phiên bản quyết định theo tài khoản, cho rút trong Cài đặt và kiểm tra lại ở máy chủ trước mọi tác vụ, kể cả tài liệu và nhận xét.",
+      "verification": "Dùng dữ liệu giả. Đo tại cổng ra khi chưa chọn, từ chối, chấp nhận, đổi tài khoản và rút quyền giữa hàng đợi. Ngoài phạm vi đã đồng ý phải có 0 lần gửi.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/",
+        "https://developer.apple.com/app-store/app-privacy-details/"
+      ]
+    },
+    {
+      "id": "UG01",
+      "guidelines": [
+        "1.2"
+      ],
+      "severity": "P0",
+      "status": "FAIL",
+      "feature": "Chat và nội dung người dùng",
+      "components": [
+        "Mobile",
+        "Backend",
+        "Web",
+        "Operations"
+      ],
+      "new_ios_build": true,
+      "backend_deployment": true,
+      "manual_configuration": true,
+      "sources": [
+        {
+          "repo": "M",
+          "path": "lib/app/router/chat_routes.dart",
+          "line": 11
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/chat/data/chat_repository_impl.dart",
+          "line": 262
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/chat/ChatAccessService.java",
+          "line": 42
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/chat/ChatService.java",
+          "line": 335
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/chat/ChatService.java",
+          "line": 381
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/chat/ChatAttachmentService.java",
+          "line": 41
+        },
+        {
+          "repo": "W",
+          "path": "src/components/chat/ChatMessageActions.tsx",
+          "line": 7
+        },
+        {
+          "repo": "W",
+          "path": "src/pages/UserManagementPage.tsx",
+          "line": 195
+        },
+        {
+          "repo": "B",
+          "path": "src/main/resources/static/legal/support.html",
+          "line": 24
+        }
+      ],
+      "evidence": "Chat cá nhân và nhóm cho gửi nội dung và tệp. Có giới hạn quan hệ, thành viên, kích thước và định dạng, thao tác sửa, thu hồi và khóa tài khoản quản trị. Không thấy lọc nội dung phản cảm trước khi đăng, báo cáo tin hoặc chặn người quấy rối trong luồng này. Có địa chỉ hỗ trợ.",
+      "rejection_risk": "Thiếu các biện pháp bắt buộc của 1.2 trên luồng chia sẻ. Quản trị khóa thủ công chưa giải quyết báo cáo trực tiếp và phòng ngừa lạm dụng.",
+      "remediation": "Thêm lọc trước phát, báo cáo tin, hồ sơ, tệp và kết quả AI, chặn ở máy chủ, hàng đợi kiểm duyệt, thời hạn xử lý và đầu mối công khai. Giữ nguyên hạn chế truy cập lớp.",
+      "verification": "Hai tài khoản thử chat riêng, nhóm, gửi tệp, báo cáo, chặn, thử lại qua API và push. Kiểm tra quản trị nhận và xử lý báo cáo.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/"
+      ]
+    },
+    {
+      "id": "PR01",
+      "guidelines": [
+        "5.1.1(i)",
+        "5.1.2(i)"
+      ],
+      "severity": "P1",
+      "status": "RISK",
+      "feature": "Chính sách và bên xử lý",
+      "components": [
+        "Backend",
+        "Operations",
+        "App Store Connect"
+      ],
+      "new_ios_build": false,
+      "backend_deployment": true,
+      "manual_configuration": true,
+      "sources": [
+        {
+          "repo": "B",
+          "path": "src/main/resources/static/legal/privacy-policy.html",
+          "line": 50
+        },
+        {
+          "repo": "B",
+          "path": "src/main/resources/static/legal/privacy-policy.html",
+          "line": 53
+        },
+        {
+          "repo": "B",
+          "path": "src/main/resources/static/legal/privacy-policy.html",
+          "line": 54
+        },
+        {
+          "repo": "B",
+          "path": "src/main/resources/static/legal/privacy-policy.html",
+          "line": 68
+        },
+        {
+          "repo": "B",
+          "path": "src/main/resources/application.yaml",
+          "line": 424
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/speaking/SpeakingAiClient.java",
+          "line": 106
+        },
+        {
+          "repo": "M",
+          "path": "lib/core/logging/firebase_crash_sink.dart",
+          "line": 36
+        }
+      ],
+      "evidence": "Chính sách nêu Azure, Gemini, Firebase cho push, Cloudinary và ElevenLabs. Cấu hình còn cho phép OpenAI cho Tutor, âm thanh thô cho Gemini và Crashlytics. Chưa thấy mô tả đủ các luồng này, cách rút đồng ý hoặc thời hạn cho tệp và vector.",
+      "rejection_risk": "Danh sách công khai có thể khác bên xử lý được bật và mục đích thực tế.",
+      "remediation": "Chốt cấu hình thực tế và hợp đồng lưu trữ, cập nhật loại dữ liệu, bên nhận, thời gian, xóa và rút quyền. Đồng bộ chính sách và nhãn App Privacy.",
+      "verification": "So sánh lưu lượng bản release với chính sách công khai và thông tin trên Store cho từng tính năng.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/",
+        "https://developer.apple.com/app-store/app-privacy-details/"
+      ]
+    },
+    {
+      "id": "PR02",
+      "guidelines": [
+        "5.1.1(v)",
+        "5.1.1(i)"
+      ],
+      "severity": "P1",
+      "status": "RISK",
+      "feature": "Xóa tài khoản và dữ liệu liên kết",
+      "components": [
+        "Backend",
+        "Operations"
+      ],
+      "new_ios_build": false,
+      "backend_deployment": true,
+      "manual_configuration": true,
+      "sources": [
+        {
+          "repo": "M",
+          "path": "lib/features/settings/presentation/widgets/settings_account_content.dart",
+          "line": 192
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/user/AccountDeletionService.java",
+          "line": 84
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/scheduler/AccountDeletionScheduler.java",
+          "line": 59
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/user/AccountDataPurgeService.java",
+          "line": 25
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/user/AccountDataPurgeService.java",
+          "line": 116
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/user/AccountDataPurgeService.java",
+          "line": 159
+        },
+        {
+          "repo": "B",
+          "path": "src/main/resources/db/migration/V112__teacher_student_chat.sql",
+          "line": 21
+        },
+        {
+          "repo": "B",
+          "path": "src/main/resources/db/migration/V137__ai_tutor.sql",
+          "line": 17
+        },
+        {
+          "repo": "B",
+          "path": "src/main/resources/static/legal/privacy-policy.html",
+          "line": 68
+        }
+      ],
+      "evidence": "Có yêu cầu xóa trong app, vô hiệu hóa, ẩn danh, thu hồi token và tác vụ dọn dữ liệu. Nhánh purge giữ dòng users. Danh sách SQL chưa thấy xử lý trực tiếp chat, hội thoại Tutor và các đoạn tài liệu liên quan. ON DELETE CASCADE phụ thuộc vào xóa dòng cha.",
+      "rejection_risk": "Nội dung cá nhân có thể còn liên kết sau khi yêu cầu hoàn tất. Chưa xác minh quy tắc dọn khác và nghĩa vụ lưu trữ.",
+      "remediation": "Lập bản đồ khóa ngoại, dọn hoặc ẩn danh dữ liệu dẫn xuất, bản sao và tệp. Giải thích phần giữ theo luật, thời hạn và thông báo hoàn tất.",
+      "verification": "Tạo dữ liệu đánh dấu trên staging, xóa trong app, chờ worker, đối soát DB, blob, chỉ mục, push, cache và thông tin còn giữ.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/",
+        "https://developer.apple.com/support/offering-account-deletion-in-your-app/"
+      ]
+    },
+    {
+      "id": "PR03",
+      "guidelines": [
+        "5.1.1(iii)",
+        "5.1.2(i)"
+      ],
+      "severity": "P1",
+      "status": "RISK",
+      "feature": "Tối thiểu hóa dữ liệu AI",
+      "components": [
+        "Backend",
+        "Operations"
+      ],
+      "new_ios_build": false,
+      "backend_deployment": true,
+      "manual_configuration": true,
+      "sources": [
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/course/AiCourseReviewService.java",
+          "line": 68
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/course/AiCourseReviewService.java",
+          "line": 101
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/assessment/FinalFeedbackPromptBuilder.java",
+          "line": 24
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/tutor/TutorPromptBuilder.java",
+          "line": 57
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/speaking/SpeakingAiClient.java",
+          "line": 169
+        }
+      ],
+      "evidence": "Tên học viên, tên khóa, kết quả và lịch sử có thể đi vào prompt. Phần nhận xét cuối lộ trình dùng tên gọi. Tutor giới hạn độ dài nhưng vẫn kèm nội dung tự do.",
+      "rejection_risk": "Tên trực tiếp hiếm khi cần cho thao tác chấm điểm. Văn bản tự do có thể chứa thông tin người khác.",
+      "remediation": "Dùng ký hiệu thay tên và điền tên cục bộ khi hiển thị, giảm lịch sử, che định danh, tách mục đích và rà chính sách huấn luyện của nhà cung cấp.",
+      "verification": "Gửi mẫu có tên, email giả và số giả, kiểm tra payload đã khử định danh kể cả retry và fallback.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/"
+      ]
+    },
+    {
+      "id": "AI02",
+      "guidelines": [
+        "1.1",
+        "1.2",
+        "4.7.1"
+      ],
+      "severity": "P1",
+      "status": "RISK",
+      "feature": "An toàn phản hồi AI",
+      "components": [
+        "Mobile",
+        "Backend",
+        "Operations"
+      ],
+      "new_ios_build": true,
+      "backend_deployment": true,
+      "manual_configuration": true,
+      "sources": [
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/tutor/TutorAnswerVerifier.java",
+          "line": 46
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/tutor/TutorChatService.java",
+          "line": 161
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/tutor/TutorOrchestrator.java",
+          "line": 150
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/tutor/AnswerStream.java",
+          "line": 49
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/speaking/SpeakingAiClient.java",
+          "line": 325
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/speaking/SpeakingWorker.java",
+          "line": 136
+        }
+      ],
+      "evidence": "Có giới hạn yêu cầu, rà trích dẫn và hành động, chỉ dẫn kịch bản và phát từng phần. Chưa xác nhận lọc an toàn độc lập cho mọi đầu vào, đoạn phát và lời thoại trước TTS.",
+      "rejection_risk": "Phản hồi không phù hợp có thể tới người học trước khi hậu kiểm. Cần xác định phạm vi chatbot theo 4.7.",
+      "remediation": "Chặn nội dung nguy hại trước hiển thị và đọc, có phản hồi an toàn khi dịch vụ lỗi. Dùng cùng cơ chế tiếp nhận báo cáo UG01.",
+      "verification": "Kiểm thử bộ tình huống an toàn song ngữ đã duyệt, đầu vào tài liệu và luồng phát dở, kiểm tra bản ghi đã ẩn dữ liệu.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/"
+      ]
+    },
+    {
+      "id": "IP01",
+      "guidelines": [
+        "5.2.1",
+        "5.2.2",
+        "2.3.9"
+      ],
+      "severity": "P1",
+      "status": "RISK",
+      "feature": "Giấy phép học liệu",
+      "components": [
+        "Backend",
+        "Web",
+        "Operations",
+        "App Store Connect"
+      ],
+      "new_ios_build": "conditional",
+      "backend_deployment": "conditional",
+      "manual_configuration": true,
+      "sources": [
+        {
+          "repo": "B",
+          "path": "src/main/resources/db/migration/V168__vocabulary_arasaac_images.sql",
+          "line": 6
+        },
+        {
+          "repo": "B",
+          "path": "src/main/resources/db/migration/V168__vocabulary_arasaac_images.sql",
+          "line": 385
+        },
+        {
+          "repo": "B",
+          "path": "src/main/resources/db/migration/V172__clear_shared_and_unlicensed_vocabulary_images.sql",
+          "line": 9
+        },
+        {
+          "repo": "W",
+          "path": "src/pages/ContentSourcesPage.tsx",
+          "line": 27
+        }
+      ],
+      "evidence": "Migration gắn ảnh ARASAAC và ghi CC BY-NC-SA 4.0. V172 loại trừ ảnh đó khỏi đợt dọn. Có sản phẩm trả phí. Chưa có chứng cứ về phạm vi dùng thực tế hoặc giấy phép riêng.",
+      "rejection_risk": "Điều khoản phi thương mại có thể không bao phủ cách phân phối hiện tại. Ghi nguồn không tự cấp quyền thương mại.",
+      "remediation": "Kiểm kê ảnh, từ điển, bài đọc, âm thanh, tài liệu giáo viên và hình trên Store. Xin quyền hoặc thay tài sản không đủ quyền, hoàn thiện ghi công và chia sẻ tương tự.",
+      "verification": "Đối chiếu từng nguồn đang phát hành với giấy phép, hồ sơ cho phép và nơi hiển thị ghi công. Kiểm tra cả cache và ảnh chụp.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/"
+      ]
+    },
+    {
+      "id": "PR04",
+      "guidelines": [
+        "4.5.4",
+        "5.1.2(i)"
+      ],
+      "severity": "P1",
+      "status": "RISK",
+      "feature": "Nội dung push riêng tư",
+      "components": [
+        "Backend",
+        "Operations"
+      ],
+      "new_ios_build": "conditional",
+      "backend_deployment": true,
+      "manual_configuration": true,
+      "sources": [
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/chat/ChatEventListener.java",
+          "line": 46
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/chat/ChatNotificationService.java",
+          "line": 35
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/chat/ChatNotificationService.java",
+          "line": 38
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/chat/ChatNotificationService.java",
+          "line": 51
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/notification/FcmService.java",
+          "line": 70
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/notifications/data/firebase_push_gateway.dart",
+          "line": 81
+        }
+      ],
+      "evidence": "Push ngoại tuyến đưa tên người gửi vào tiêu đề và tối đa 100 ký tự tin vào nội dung. Có yêu cầu quyền thông báo hệ thống.",
+      "rejection_risk": "Nội dung cá nhân có thể xuất hiện trên màn hình khóa và đi qua hạ tầng push.",
+      "remediation": "Mặc định gửi thông báo chung, tải nội dung sau xác thực. Kiểm tra cách tắt thông báo và đồng ý riêng nếu có tiếp thị.",
+      "verification": "Thử màn hình khóa, đăng xuất, chuyển tài khoản, từ chối quyền và tắt push. Không để nội dung riêng tư hoặc token cũ nhận sai người.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/"
+      ]
+    },
+    {
+      "id": "PR05",
+      "guidelines": [
+        "5.1.4",
+        "2.3.6",
+        "1.3"
+      ],
+      "severity": "P1",
+      "status": "UNVERIFIED",
+      "feature": "Trẻ vị thành niên và xếp hạng tuổi",
+      "components": [
+        "Mobile",
+        "Backend",
+        "Operations",
+        "App Store Connect"
+      ],
+      "new_ios_build": "conditional",
+      "backend_deployment": "conditional",
+      "manual_configuration": true,
+      "sources": [
+        {
+          "repo": "M",
+          "path": "lib/features/authentication/presentation/pages/register_page.dart",
+          "line": 275
+        },
+        {
+          "repo": "M",
+          "path": "lib/app/router/chat_routes.dart",
+          "line": 24
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/controller/tutor/TutorController.java",
+          "line": 62
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/speaking/data/repositories/speaking_repository_impl.dart",
+          "line": 372
+        }
+      ],
+      "evidence": "Có tài khoản học viên, chat, AI và âm thanh. Chưa có mục tiêu độ tuổi chính thức, bảng hỏi, danh mục Kids hoặc bằng chứng kiểm soát phù hợp từng thị trường.",
+      "rejection_risk": "Khai báo độ tuổi hoặc chia sẻ dữ liệu trẻ em có thể không phù hợp đối tượng thực tế.",
+      "remediation": "Xác định đối tượng, quốc gia, chức năng trò chuyện và UGC. Đánh giá đồng ý của người giám hộ và hạn chế SDK khi áp dụng.",
+      "verification": "Đối chiếu Age Ratings, Kids Category, ngôn ngữ marketing và thử tài khoản thuộc từng nhóm tuổi được hỗ trợ.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/",
+        "https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/"
+      ]
+    },
+    {
+      "id": "SEC01",
+      "guidelines": [
+        "1.6",
+        "5.1.1(ii)"
+      ],
+      "severity": "P2",
+      "status": "RISK",
+      "feature": "Dữ liệu trong nhật ký",
+      "components": [
+        "Backend",
+        "Operations"
+      ],
+      "new_ios_build": false,
+      "backend_deployment": true,
+      "manual_configuration": true,
+      "sources": [
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/integration/AiTextService.java",
+          "line": 115
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/integration/AiTextService.java",
+          "line": 125
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/speaking/SpeakingWorker.java",
+          "line": 75
+        },
+        {
+          "repo": "M",
+          "path": "lib/core/network/network_log_formatter.dart",
+          "line": 38
+        }
+      ],
+      "evidence": "Mobile che trường giao dịch. Một số nhánh lỗi AI ở máy chủ ghi thông điệp ngoại lệ và mã phiên kỹ thuật.",
+      "rejection_risk": "Ngoại lệ HTTP có thể chứa dữ liệu từ phía nhà cung cấp. Chưa có chứng cứ rò rỉ thực tế.",
+      "remediation": "Chỉ ghi mã lỗi, thời gian và mã tương quan không định danh, lọc log trước khi chuyển hệ thống quan sát.",
+      "verification": "Dùng dữ liệu giả gây lỗi mạng và phản hồi sai cấu trúc trên staging, rà log, phạm vi truy cập và thời hạn lưu.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/"
+      ]
+    },
+    {
+      "id": "IAP01",
+      "guidelines": [
+        "2.1(b)",
+        "3.1.1"
+      ],
+      "severity": "P1",
+      "status": "UNVERIFIED",
+      "feature": "Tải gói và mua trên iPad",
+      "components": [
+        "Mobile",
+        "Backend",
+        "Operations",
+        "App Store Connect"
+      ],
+      "new_ios_build": "conditional",
+      "backend_deployment": "conditional",
+      "manual_configuration": true,
+      "sources": [
+        {
+          "repo": "M",
+          "path": "lib/l10n/arb/app_en.arb",
+          "line": 780
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/presentation/billing_copy.dart",
+          "line": 27
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/presentation/billing_cubit.dart",
+          "line": 506
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/presentation/billing_cubit.dart",
+          "line": 563
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/data/billing_repository_impl.dart",
+          "line": 252
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/controller/speaking/MySpeakingScenarioController.java",
+          "line": 77
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/subscription/PlanUsageService.java",
+          "line": 33
+        },
+        {
+          "repo": "M",
+          "path": "test/features/premium/premium_page_test.dart",
+          "line": 140
+        }
+      ],
+      "evidence": "Bản bị từ chối báo lỗi tải gói. Mã hiện tại tách đọc ai-usage và danh mục, giới hạn retry, có đường tải lại. Chưa có HTTP và StoreKit log từ máy duyệt, cùng tài khoản trên iPhone chỉ chứng minh đọc thành công lúc khác.",
+      "rejection_risk": "Chưa thể xác nhận người duyệt mua được. Lỗi ủy quyền, quota, cấu trúc JSON, timeout hoặc storefront đều cần log riêng.",
+      "remediation": "Gắn số build với SHA và thời điểm UTC có múi giờ nguồn. Đối chiếu request ID ẩn danh, trạng thái API và danh sách ID StoreKit. Dùng tài khoản duyệt hợp lệ.",
+      "verification": "Thử ma trận iPhone và iPad tiếng Anh, Việt. Từ đăng nhập mới đến mua, xác minh, hiển thị giá và khôi phục. Giả lập lỗi từng nguồn trên staging.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/",
+        "https://developer.apple.com/app-store/subscriptions/",
+        "https://developer.apple.com/documentation/storekit/"
+      ]
+    },
+    {
+      "id": "IAP02",
+      "guidelines": [
+        "3.1.2(a)",
+        "3.1.2(b)",
+        "3.1.1"
+      ],
+      "severity": "P1",
+      "status": "UNVERIFIED",
+      "feature": "Sản phẩm và vòng đời thuê bao",
+      "components": [
+        "App Store Connect",
+        "Backend",
+        "Operations"
+      ],
+      "new_ios_build": "conditional",
+      "backend_deployment": "conditional",
+      "manual_configuration": true,
+      "sources": [
+        {
+          "repo": "B",
+          "path": "src/main/resources/db/migration/V159__apple_app_store_product_ids.sql",
+          "line": 9
+        },
+        {
+          "repo": "B",
+          "path": "src/main/resources/db/migration/V169__correct_apple_pro_max_product_id.sql",
+          "line": 4
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/subscription/appstore/AppStoreBillingService.java",
+          "line": 56
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/data/apple_billing_store.dart",
+          "line": 105
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/data/apple_billing_store.dart",
+          "line": 138
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/data/apple_billing_store.dart",
+          "line": 140
+        },
+        {
+          "repo": "M",
+          "path": "lib/bootstrap.dart",
+          "line": 170
+        }
+      ],
+      "evidence": "Backend trả ID từ DB, V169 sửa pro_max cũ cho PRO_MAX. Mobile dùng giá StoreKit và quy ước P1M cho cả hai gói. Chưa có payload được ủy quyền hoặc cấu hình Connect.",
+      "rejection_risk": "Sai ID, kỳ, nhóm, xếp hạng, vùng bán, hợp đồng hoặc trạng thái duyệt có thể làm mất giá hay hiển thị sai thời hạn.",
+      "remediation": "Xác nhận premium và promax là thuê bao tự gia hạn một tháng trong cùng nhóm, đúng cấp và vùng. Kiểm tra Paid Apps Agreement, thuế, ngân hàng và gắn hai sản phẩm vào lần gửi.",
+      "verification": "So sánh ID từ API với Connect và queryProductDetails. Mua, gia hạn, đổi cấp hai chiều, hết hạn, hoàn tiền và thu hồi trên Sandbox.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/",
+        "https://developer.apple.com/app-store/subscriptions/",
+        "https://developer.apple.com/documentation/storekit/"
+      ]
+    },
+    {
+      "id": "IAP03",
+      "guidelines": [
+        "3.1.2(c)",
+        "2.3.2"
+      ],
+      "severity": "P1",
+      "status": "UNVERIFIED",
+      "feature": "EULA và metadata thuê bao",
+      "components": [
+        "App Store Connect"
+      ],
+      "new_ios_build": false,
+      "backend_deployment": false,
+      "manual_configuration": true,
+      "sources": [
+        {
+          "repo": "M",
+          "path": "lib/features/premium/presentation/premium_page.dart",
+          "line": 424
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/presentation/premium_page.dart",
+          "line": 432
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/presentation/premium_page.dart",
+          "line": 452
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/presentation/premium_page.dart",
+          "line": 458
+        },
+        {
+          "repo": "M",
+          "path": "lib/l10n/arb/app_en.arb",
+          "line": 771
+        },
+        {
+          "repo": "B",
+          "path": "src/main/resources/static/legal/terms-of-service.html",
+          "line": 50
+        }
+      ],
+      "evidence": "Có thông tin gia hạn, khôi phục, điều khoản và riêng tư trong app. Trang điều khoản dẫn EULA chuẩn. Chưa xem được mô tả từng ngôn ngữ và trường License Agreement của bản nộp.",
+      "rejection_risk": "Đường dẫn trong app chưa chứng minh metadata Store đã đủ sau lần từ chối.",
+      "remediation": "Nếu dùng EULA chuẩn, thêm URL Apple trực tiếp vào mô tả bản địa hóa. Nếu dùng thỏa thuận riêng, cấu hình đúng trường. Điền URL riêng tư, tên, giá, chu kỳ, quyền lợi, ảnh duyệt IAP.",
+      "verification": "Mở cả hai bản địa hóa trong Connect, nhấn các URL khi chưa đăng nhập và kiểm tra từng sản phẩm đính kèm.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/",
+        "https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/",
+        "https://developer.apple.com/app-store/subscriptions/"
+      ]
+    },
+    {
+      "id": "IAP04",
+      "guidelines": [
+        "2.1(b)",
+        "3.1.2(a)"
+      ],
+      "severity": "P1",
+      "status": "RISK",
+      "feature": "Quyền thử nghiệm sau mua",
+      "components": [
+        "Mobile",
+        "Backend",
+        "Operations"
+      ],
+      "new_ios_build": "conditional",
+      "backend_deployment": "conditional",
+      "manual_configuration": true,
+      "sources": [
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/subscription/googleplay/StoreSubscriptionSync.java",
+          "line": 161
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/subscription/googleplay/StoreSubscriptionSync.java",
+          "line": 198
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/repository/subscription/UserSubscriptionRepository.java",
+          "line": 135
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/presentation/billing_cubit.dart",
+          "line": 82
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/presentation/billing_cubit.dart",
+          "line": 91
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/subscription/PlanAccessService.java",
+          "line": 30
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/subscription/PlanUsageService.java",
+          "line": 33
+        }
+      ],
+      "evidence": "Sandbox có kết quả verify và nhãn riêng, máy chủ bỏ qua cấp gói thật. Quyền sử dụng đọc kế hoạch thật. Chưa thấy quyền thử nghiệm tương ứng trên các API dùng tính năng trả phí.",
+      "rejection_risk": "Người duyệt có thể thấy gói đã xác minh nhưng vẫn bị giới hạn Basic, nhất là khi khởi động lại. Chưa thử mua thực.",
+      "remediation": "Kiểm tra quyền sau verify. Nếu thiếu, thiết kế phạm vi quyền thử có thời hạn do máy chủ xác minh, tách khỏi Production, không dựa cờ client hoặc nhận diện reviewer.",
+      "verification": "Mua thử rồi dùng tính năng vượt hạn mức Basic, mở lại, restore, đổi tài khoản, chờ hết hạn và kiểm tra quyền thật không đổi.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/",
+        "https://developer.apple.com/documentation/storekit/"
+      ]
+    },
+    {
+      "id": "IAP05",
+      "guidelines": [
+        "3.1.1",
+        "2.1(b)",
+        "1.6"
+      ],
+      "severity": "P1",
+      "status": "UNVERIFIED",
+      "feature": "Chủ sở hữu và giao dịch dở",
+      "components": [
+        "Mobile",
+        "Backend",
+        "Operations"
+      ],
+      "new_ios_build": "conditional",
+      "backend_deployment": "conditional",
+      "manual_configuration": true,
+      "sources": [
+        {
+          "repo": "M",
+          "path": "lib/features/premium/presentation/billing_cubit.dart",
+          "line": 219
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/presentation/billing_cubit.dart",
+          "line": 259
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/presentation/billing_cubit.dart",
+          "line": 405
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/presentation/billing_cubit.dart",
+          "line": 419
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/presentation/billing_cubit.dart",
+          "line": 458
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/presentation/billing_cubit.dart",
+          "line": 601
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/subscription/appstore/AppStoreBillingService.java",
+          "line": 84
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/entity/subscription/StoreSubscription.java",
+          "line": 20
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/subscription/appstore/AppStoreJwsVerifier.java",
+          "line": 104
+        }
+      ],
+      "evidence": "Có kiểm tra phiên, so mã chủ, xác minh chữ ký và khóa duy nhất theo store và tham chiếu. Mã 7005 vẫn được giữ. Không có bằng chứng thực nghiệm khi StoreKit gửi callback muộn hoặc khởi động lại.",
+      "rejection_risk": "Mua lặp hoặc khôi phục nhầm tài khoản làm giao dịch không sử dụng được.",
+      "remediation": "Thực hiện A–H bên dưới. Xác nhận salt ổn định, chuỗi tin cậy và thông báo máy chủ hai môi trường. Không chuyển chủ để xử lý 7005.",
+      "verification": "Ghi trạng thái trước và sau khi đổi tài khoản, số lần verify và finish, quyền của mỗi tài khoản và việc chặn mua không phù hợp.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/",
+        "https://developer.apple.com/documentation/storekit/"
+      ]
+    },
+    {
+      "id": "OPS01",
+      "guidelines": [
+        "2.1(a)",
+        "2.5.1",
+        "2.5.19"
+      ],
+      "severity": "P1",
+      "status": "UNVERIFIED",
+      "feature": "Bản nhị phân gửi duyệt",
+      "components": [
+        "App Store Connect",
+        "Operations"
+      ],
+      "new_ios_build": true,
+      "backend_deployment": false,
+      "manual_configuration": true,
+      "sources": [
+        {
+          "repo": "M",
+          "path": ".github/workflows/ci.yml",
+          "line": 306
+        },
+        {
+          "repo": "M",
+          "path": ".github/workflows/ci.yml",
+          "line": 311
+        },
+        {
+          "repo": "M",
+          "path": ".github/workflows/ci.yml",
+          "line": 352
+        },
+        {
+          "repo": "M",
+          "path": "tool/ci/testflight.sh",
+          "line": 14
+        },
+        {
+          "repo": "M",
+          "path": "tool/ci/testflight.sh",
+          "line": 17
+        },
+        {
+          "repo": "M",
+          "path": "ios/Runner.xcodeproj/project.pbxproj",
+          "line": 545
+        }
+      ],
+      "evidence": "Staging cùng cây nguồn đã bỏ qua Publish TestFlight. Workflow iOS có điều kiện và dùng main_production.dart. Không có mã build bị từ chối, archive hoặc hồ sơ ký.",
+      "rejection_risk": "Sửa trong mã chưa xác nhận đã đến App Review. Bản cũ có thể còn Google Login hoặc lỗi tải gói.",
+      "remediation": "Đối chiếu archive, SDK, ký, build, SHA, cấu hình môi trường, cờ tính năng và bản được chọn trong Connect. Dùng bản đã sửa khi gửi lại.",
+      "verification": "Đọc thông tin bản cài, số build thực của Xcode, Bundle ID, quyền ký và log phát hành. Xác nhận không có chức năng ẩn hoặc thay đổi dành riêng người duyệt.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/",
+        "https://developer.apple.com/news/upcoming-requirements/"
+      ]
+    },
+    {
+      "id": "IOS01",
+      "guidelines": [
+        "2.5.1",
+        "5.1.1(i)",
+        "5.1.2(i)"
+      ],
+      "severity": "P1",
+      "status": "UNVERIFIED",
+      "feature": "Privacy manifest, SDK và nhãn dữ liệu",
+      "components": [
+        "Mobile",
+        "App Store Connect",
+        "Operations"
+      ],
+      "new_ios_build": "conditional",
+      "backend_deployment": false,
+      "manual_configuration": true,
+      "sources": [
+        {
+          "repo": "M",
+          "path": "ios/Podfile",
+          "line": 26
+        },
+        {
+          "repo": "M",
+          "path": "ios/Podfile.lock",
+          "line": 13
+        },
+        {
+          "repo": "M",
+          "path": "ios/Runner.xcodeproj/project.pbxproj",
+          "line": 15
+        },
+        {
+          "repo": "M",
+          "path": "pubspec.lock",
+          "line": 484
+        },
+        {
+          "repo": "M",
+          "path": "pubspec.lock",
+          "line": 1544
+        },
+        {
+          "repo": "M",
+          "path": "lib/core/logging/firebase_crash_sink.dart",
+          "line": 36
+        }
+      ],
+      "evidence": "Không tìm thấy PrivacyInfo.xcprivacy do Runner quản lý trong Git. Có manifest trong một số plugin của cache, Flutter tích hợp cả Swift Package Manager và Pods. Chưa có báo cáo tổng hợp archive và App Privacy.",
+      "rejection_risk": "Có thể thiếu lý do hợp lệ cho API, chữ ký SDK bắt buộc hoặc khai báo dữ liệu. Thiếu file tại Runner riêng lẻ chưa đủ kết luận.",
+      "remediation": "Sinh Privacy Report từ archive thật, kiểm kê API và SDK trực tiếp, bắc cầu, xác minh lý do và chữ ký, đối chiếu App Privacy, ATT nếu có tracking.",
+      "verification": "Kiểm tra từng bundle trong IPA, cảnh báo ITMS và từng mục thu thập, liên kết, theo dõi. Không thêm lý do khi chưa xác định hành vi.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/",
+        "https://developer.apple.com/documentation/bundleresources/privacy-manifest-files",
+        "https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api",
+        "https://developer.apple.com/support/third-party-SDK-requirements/",
+        "https://developer.apple.com/app-store/app-privacy-details/"
+      ]
+    },
+    {
+      "id": "META01",
+      "guidelines": [
+        "2.3",
+        "2.3.1(a)",
+        "2.3.3",
+        "2.3.7",
+        "5.6.2"
+      ],
+      "severity": "P1",
+      "status": "UNVERIFIED",
+      "feature": "Trang sản phẩm và quyền truy cập duyệt",
+      "components": [
+        "App Store Connect",
+        "Operations"
+      ],
+      "new_ios_build": false,
+      "backend_deployment": false,
+      "manual_configuration": true,
+      "sources": [
+        {
+          "repo": "M",
+          "path": "pubspec.yaml",
+          "line": 19
+        },
+        {
+          "repo": "M",
+          "path": "lib/app/router/app_router.dart",
+          "line": 291
+        },
+        {
+          "repo": "M",
+          "path": "lib/app/router/app_router.dart",
+          "line": 358
+        },
+        {
+          "repo": "B",
+          "path": "src/main/resources/static/legal/support.html",
+          "line": 24
+        }
+      ],
+      "evidence": "Chưa có bộ ảnh iPhone, iPad, mô tả, tài khoản demo, ghi chú, thông tin liên hệ và lãnh thổ hiện hành trong Connect.",
+      "rejection_risk": "Ảnh sai chức năng, bản địa hóa thiếu, reviewer gặp OTP hoặc thiếu quyền có thể làm gián đoạn duyệt.",
+      "remediation": "Soạn ghi chú mô tả đường vào từng chức năng, tài khoản ổn định, quyền học thử và dữ liệu mẫu hợp pháp. Gửi thông tin đăng nhập duy nhất qua kênh riêng của Connect.",
+      "verification": "Thử từ cài mới ngoài mạng nội bộ, xác nhận không cần người vận hành hỗ trợ và không bật tính năng ẩn.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/",
+        "https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/"
+      ]
+    },
+    {
+      "id": "IOS02",
+      "guidelines": [
+        "2.5.4",
+        "2.5.16"
+      ],
+      "severity": "P2",
+      "status": "RISK",
+      "feature": "Chế độ chạy nền",
+      "components": [
+        "Mobile"
+      ],
+      "new_ios_build": "conditional",
+      "backend_deployment": false,
+      "manual_configuration": false,
+      "sources": [
+        {
+          "repo": "M",
+          "path": "ios/Runner/Info.plist",
+          "line": 9
+        },
+        {
+          "repo": "M",
+          "path": "ios/Runner/AppDelegate.swift",
+          "line": 14
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/notifications/data/firebase_push_gateway.dart",
+          "line": 81
+        }
+      ],
+      "evidence": "Khai báo fetch và remote-notification. Chưa xác định nhu cầu fetch độc lập trong Runner. Plugin có thể xử lý một phần vòng đời.",
+      "rejection_risk": "Khai báo chạy nền không tương ứng chức năng dễ bị hỏi khi duyệt.",
+      "remediation": "Đối chiếu tác vụ thực và khả năng nền mà plugin cần, bỏ chế độ không dùng nếu xác nhận thừa.",
+      "verification": "Thử nhận push tiền cảnh, nền và khi tắt app, kiểm tra thời gian tác vụ và mức dùng pin.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/"
+      ]
+    },
+    {
+      "id": "IOS03",
+      "guidelines": [
+        "2.5.14",
+        "5.1.1(ii)",
+        "2.5.15"
+      ],
+      "severity": "P2",
+      "status": "RISK",
+      "feature": "Quyền micro, ảnh và tài liệu",
+      "components": [
+        "Mobile"
+      ],
+      "new_ios_build": true,
+      "backend_deployment": false,
+      "manual_configuration": false,
+      "sources": [
+        {
+          "repo": "M",
+          "path": "ios/Runner/Info.plist",
+          "line": 93
+        },
+        {
+          "repo": "M",
+          "path": "ios/Runner/Info.plist",
+          "line": 95
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/pronunciation/data/repositories/permission_repository_impl.dart",
+          "line": 31
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/profile/data/profile_avatar_picker.dart",
+          "line": 59
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/ai_tutor/data/tutor_repository_impl.dart",
+          "line": 371
+        }
+      ],
+      "evidence": "Purpose string tiếng Anh nói về phát âm. Micro còn dùng cho hội thoại và đánh giá. Chọn ảnh dùng thư viện, chưa thấy lời gọi camera. Cần kiểm tra thông báo trên thiết bị tiếng Việt.",
+      "rejection_risk": "Mô tả ngắn có thể chưa giải thích đủ mục đích và bản địa hóa. Thông báo hệ thống không thay cho đồng ý AI.",
+      "remediation": "Mở rộng mô tả theo luồng, bản địa hóa, chỉ xin khi thao tác và cho phép từ chối. Chỉ bổ sung camera nếu thực sự sử dụng.",
+      "verification": "Thử từ chối, thu hồi, ảnh hạn chế, Files và iCloud, chỉ báo thu âm khi xoay màn hình và chuyển nền.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/",
+        "https://developer.apple.com/design/human-interface-guidelines/"
+      ]
+    },
+    {
+      "id": "DEL01",
+      "guidelines": [
+        "5.1.1(v)",
+        "3.1.2(c)"
+      ],
+      "severity": "P2",
+      "status": "RISK",
+      "feature": "Xóa khi còn thuê bao Apple",
+      "components": [
+        "Mobile",
+        "Backend",
+        "Operations"
+      ],
+      "new_ios_build": true,
+      "backend_deployment": "conditional",
+      "manual_configuration": true,
+      "sources": [
+        {
+          "repo": "M",
+          "path": "lib/features/authentication/presentation/show_delete_account_confirmation.dart",
+          "line": 28
+        },
+        {
+          "repo": "M",
+          "path": "lib/l10n/arb/app_en.arb",
+          "line": 913
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/scheduler/AccountDeletionScheduler.java",
+          "line": 57
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/presentation/billing_cubit.dart",
+          "line": 772
+        }
+      ],
+      "evidence": "Hộp thoại giải thích đăng xuất khi xóa. Tác vụ nhắc việc dừng thanh toán Google. Chưa thấy hướng dẫn dừng gia hạn Apple ở bước này.",
+      "rejection_risk": "Xóa tài khoản có thể vẫn còn thu tiền qua Apple, người học mất đường quản lý trong app.",
+      "remediation": "Nhắc riêng người có thuê bao Apple và dẫn tới quản lý thuê bao trước bước xác nhận. Vẫn cho phép xóa ngay.",
+      "verification": "Kiểm tra xóa khi còn gói và khi không có gói, kiểm tra hủy gia hạn tại Apple độc lập với yêu cầu xóa.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/",
+        "https://developer.apple.com/support/offering-account-deletion-in-your-app/"
+      ]
+    },
+    {
+      "id": "OPS02",
+      "guidelines": [
+        "5.2",
+        "5.6.2"
+      ],
+      "severity": "P2",
+      "status": "UNVERIFIED",
+      "feature": "Xuất khẩu và thị trường",
+      "components": [
+        "App Store Connect",
+        "Operations"
+      ],
+      "new_ios_build": "conditional",
+      "backend_deployment": false,
+      "manual_configuration": true,
+      "sources": [
+        {
+          "repo": "M",
+          "path": "ios/Runner/Info.plist",
+          "line": 36
+        },
+        {
+          "repo": "M",
+          "path": "lib/core/storage/secure_storage_service.dart",
+          "line": 8
+        },
+        {
+          "repo": "M",
+          "path": "lib/core/config/build_config.dart",
+          "line": 38
+        }
+      ],
+      "evidence": "Có khai báo không dùng mã hóa ngoài diện miễn. Chưa kiểm kê thư viện mã hóa cuối cùng và hồ sơ xuất khẩu, giấy phép từng nước.",
+      "rejection_risk": "Sai phân loại hoặc thiếu hồ sơ có thể chặn phát hành ở một số vùng. Đây là yêu cầu Connect bổ sung.",
+      "remediation": "Đối chiếu thuật toán trong IPA với bảng hỏi mã hóa, phạm vi phân phối, tư cách nhà cung cấp và nghĩa vụ theo khu vực.",
+      "verification": "Lưu phân loại và bằng chứng miễn hoặc tài liệu được yêu cầu cho từng thị trường, xác nhận trạng thái Connect.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/",
+        "https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/"
+      ]
+    },
+    {
+      "id": "UX01",
+      "guidelines": [
+        "2.4.1",
+        "5.6.4"
+      ],
+      "severity": "P3",
+      "status": "UNVERIFIED",
+      "feature": "Khả năng đọc và tiếp cận trên iPad",
+      "components": [
+        "Mobile"
+      ],
+      "new_ios_build": "conditional",
+      "backend_deployment": false,
+      "manual_configuration": false,
+      "sources": [
+        {
+          "repo": "M",
+          "path": "ios/Runner.xcodeproj/project.pbxproj",
+          "line": 525
+        },
+        {
+          "repo": "M",
+          "path": "ios/Runner/Info.plist",
+          "line": 86
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/presentation/premium_page.dart",
+          "line": 120
+        },
+        {
+          "repo": "M",
+          "path": "test/features/premium/premium_page_test.dart",
+          "line": 140
+        }
+      ],
+      "evidence": "Có hỗ trợ iPad và kiểm thử widget. Chưa đo thao tác VoiceOver, Dynamic Type, cửa sổ hẹp hoặc xoay thiết bị trong lúc mua.",
+      "rejection_risk": "Có thể khó đọc bảng gói hoặc khó tiếp cận nút khôi phục.",
+      "remediation": "Kiểm tra thứ tự đọc, nhãn giá, mục tiêu chạm và cuộn khi phóng to chữ.",
+      "verification": "Thử VoiceOver, cỡ chữ lớn, ngang dọc, chia đôi màn hình và bàn phím ngoài.",
+      "official_urls": [
+        "https://developer.apple.com/app-store/review/guidelines/",
+        "https://developer.apple.com/design/human-interface-guidelines/"
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "id": "S01",
+      "sources": [
+        {
+          "repo": "M",
+          "path": "lib/features/authentication/presentation/pages/login_page.dart",
+          "line": 272
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/authentication/presentation/bloc/login/login_bloc.dart",
+          "line": 46
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/authentication/data/data_sources/system_oauth_browser.dart",
+          "line": 57
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/authentication/data/data_sources/system_oauth_browser.dart",
+          "line": 86
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/authentication/data/data_sources/api_authentication_remote_data_source.dart",
+          "line": 60
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/authentication/data/data_sources/api_authentication_remote_data_source.dart",
+          "line": 91
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/authentication/data/data_sources/api_authentication_remote_data_source.dart",
+          "line": 113
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/auth/PasswordResetService.java",
+          "line": 67
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/auth/PasswordResetService.java",
+          "line": 80
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/auth/PasswordResetService.java",
+          "line": 92
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/security/oauth2/CustomOAuth2UserService.java",
+          "line": 39
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/security/oauth2/CustomOAuth2UserService.java",
+          "line": 70
+        }
+      ],
+      "evidence": "iOS ẩn Google và phân cách, chặn BLoC, mở web và callback. Android giữ Google. Email, xác nhận OTP và phục hồi theo ID. Không phát hiện nhà cung cấp đăng nhập chính khác trong các màn đã rà. Thử tài khoản Google cũ đặt mật khẩu qua email và kiểm ID không đổi."
+    },
+    {
+      "id": "S02",
+      "sources": [
+        {
+          "repo": "M",
+          "path": "lib/bootstrap.dart",
+          "line": 170
+        },
+        {
+          "repo": "M",
+          "path": "lib/bootstrap.dart",
+          "line": 199
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/data/apple_billing_store.dart",
+          "line": 163
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/data/billing_repository_impl.dart",
+          "line": 27
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/data/billing_repository_impl.dart",
+          "line": 30
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/data/billing_repository_impl.dart",
+          "line": 111
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/data/billing_repository_impl.dart",
+          "line": 132
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/subscription/appstore/AppStoreBillingService.java",
+          "line": 55
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/subscription/appstore/AppStoreBillingService.java",
+          "line": 71
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/subscription/appstore/AppStoreBillingService.java",
+          "line": 102
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/subscription/appstore/AppStoreBillingService.java",
+          "line": 120
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/subscription/appstore/AppStoreBillingService.java",
+          "line": 202
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/subscription/appstore/AppStoreBillingService.java",
+          "line": 232
+        }
+      ],
+      "evidence": "DI tách Apple và Google. GET danh mục trả token theo tài khoản. StoreKit gửi applicationUserName. POST verify gửi JWS. Có xử lý 401 theo phiên, mã 7005, đối chiếu môi trường ký và xử lý thông báo theo định danh. Chưa thử cấu hình cửa hàng, mạng hay giao dịch thật."
+    },
+    {
+      "id": "S03",
+      "sources": [
+        {
+          "repo": "M",
+          "path": "lib/core/storage/secure_storage_service.dart",
+          "line": 8
+        },
+        {
+          "repo": "M",
+          "path": "lib/app/di/modules/storage_module.dart",
+          "line": 7
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/security/config/SecurityConfig.java",
+          "line": 120
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/settings/presentation/widgets/settings_account_content.dart",
+          "line": 164
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/settings/presentation/widgets/settings_account_content.dart",
+          "line": 174
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/authentication/data/data_sources/api_authentication_remote_data_source.dart",
+          "line": 22
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/user/AccountIdentityAnonymizer.java",
+          "line": 23
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/user/AccountDeletionService.java",
+          "line": 85
+        }
+      ],
+      "evidence": "Có lưu trữ token bảo mật, chính sách yêu cầu xác thực mặc định, nút hỗ trợ, riêng tư và xóa. Chưa chứng minh phân quyền đối tượng toàn hệ thống."
+    },
+    {
+      "id": "S04",
+      "sources": [
+        {
+          "repo": "M",
+          "path": "ios/Runner/Info.plist",
+          "line": 36
+        },
+        {
+          "repo": "M",
+          "path": "ios/Runner/Info.plist",
+          "line": 86
+        },
+        {
+          "repo": "M",
+          "path": "ios/Runner/Runner.entitlements",
+          "line": 5
+        },
+        {
+          "repo": "M",
+          "path": "ios/Runner.xcodeproj/project.pbxproj",
+          "line": 521
+        },
+        {
+          "repo": "M",
+          "path": "ios/Runner.xcodeproj/project.pbxproj",
+          "line": 525
+        },
+        {
+          "repo": "M",
+          "path": "ios/Podfile",
+          "line": 1
+        },
+        {
+          "repo": "M",
+          "path": "ios/Podfile",
+          "line": 37
+        },
+        {
+          "repo": "M",
+          "path": "pubspec.yaml",
+          "line": 19
+        },
+        {
+          "repo": "M",
+          "path": "ios/Runner/AppDelegate.swift",
+          "line": 14
+        },
+        {
+          "repo": "M",
+          "path": "lib/core/config/build_config.dart",
+          "line": 15
+        }
+      ],
+      "evidence": "Runner hỗ trợ hai họ thiết bị và xoay, iOS 15.5, APNs production trong tệp, plist khai báo mã hóa, load plugin, cấu hình URL từ môi trường. Cần kiểm tra chữ ký thực tế."
+    },
+    {
+      "id": "S05",
+      "sources": [
+        {
+          "repo": "M",
+          "path": "lib/app/router/app_router.dart",
+          "line": 416
+        },
+        {
+          "repo": "M",
+          "path": "lib/app/router/app_router.dart",
+          "line": 514
+        },
+        {
+          "repo": "M",
+          "path": "lib/app/router/app_router.dart",
+          "line": 627
+        },
+        {
+          "repo": "M",
+          "path": "lib/app/router/app_router.dart",
+          "line": 650
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/pronunciation/data/api/pronunciation_learning_api.dart",
+          "line": 45
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/speaking/data/repositories/speaking_repository_impl.dart",
+          "line": 372
+        },
+        {
+          "repo": "M",
+          "path": "lib/app/router/tutor_routes.dart",
+          "line": 55
+        },
+        {
+          "repo": "M",
+          "path": "lib/app/router/classroom_routes.dart",
+          "line": 52
+        }
+      ],
+      "evidence": "Mã có luồng học, thu âm, chấm, lớp và tiến độ. Không dựa riêng vào giao diện web. Bằng chứng chỉ hỗ trợ đánh giá chức năng tối thiểu."
+    },
+    {
+      "id": "S06",
+      "sources": [
+        {
+          "repo": "M",
+          "path": "pubspec.yaml",
+          "line": 19
+        },
+        {
+          "repo": "M",
+          "path": "lib/app/router/app_router.dart",
+          "line": 509
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/learning/presentation/learning_page.dart",
+          "line": 16
+        },
+        {
+          "repo": "M",
+          "path": "lib/l10n/generated/app_localizations_en.dart",
+          "line": 4261
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/authentication/data/dto/email_otp_dtos.dart",
+          "line": 41
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/adaptive_learning/data/adaptive_mapper.dart",
+          "line": 259
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/vocabulary/data/repositories/minigame_repository_impl.dart",
+          "line": 205
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/vocabulary/domain/use_cases/read_assignment_page.dart",
+          "line": 12
+        }
+      ],
+      "evidence": "Đối chiếu quét toàn lib và các tuyến. Không tìm thấy điều kiện bắt đánh giá. Văn bản giữ chỗ có trong LearningPage nhưng không thấy chỗ gọi khởi tạo ngoài định nghĩa. TODO là trạng thái nghiệp vụ."
+    },
+    {
+      "id": "S07",
+      "sources": [
+        {
+          "repo": "M",
+          "path": "lib/l10n/arb/app_en.arb",
+          "line": 770
+        },
+        {
+          "repo": "M",
+          "path": "lib/l10n/arb/app_vi.arb",
+          "line": 770
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/presentation/billing_cubit.dart",
+          "line": 365
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/presentation/billing_cubit.dart",
+          "line": 408
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/premium/presentation/billing_cubit.dart",
+          "line": 661
+        },
+        {
+          "repo": "M",
+          "path": "test/features/premium/premium_page_test.dart",
+          "line": 106
+        },
+        {
+          "repo": "M",
+          "path": "test/features/premium/premium_page_test.dart",
+          "line": 140
+        }
+      ],
+      "evidence": "Bản dịch hai ngôn ngữ, im lặng khi phát lại xung đột, kiểm tra trước checkout và test giả lập lỗi gói trên bố cục điện thoại, tablet. Chưa thử tài khoản Apple thật."
+    },
+    {
+      "id": "S08",
+      "sources": [
+        {
+          "repo": "M",
+          "path": "lib/features/classroom/presentation/pages/classroom_pages.dart",
+          "line": 1029
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/chat/ChatService.java",
+          "line": 353
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/chat/ChatService.java",
+          "line": 385
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/chat/ChatAttachmentService.java",
+          "line": 45
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/chat/ChatAttachmentService.java",
+          "line": 73
+        },
+        {
+          "repo": "W",
+          "path": "src/pages/ChatPage.tsx",
+          "line": 7
+        }
+      ],
+      "evidence": "Lớp có liên kết ngoài, bộ lọc cho phép http và https. Chat ràng buộc tiền tố URL và kích thước. Kiểm quyền đọc tệp theo thành viên, URL khi rời lớp, nguồn liên kết và kiểu tệp thực."
+    },
+    {
+      "id": "S09",
+      "sources": [
+        {
+          "repo": "B",
+          "path": "src/main/resources/application.yaml",
+          "line": 297
+        },
+        {
+          "repo": "B",
+          "path": "src/main/resources/application.yaml",
+          "line": 332
+        },
+        {
+          "repo": "B",
+          "path": "src/main/resources/application.yaml",
+          "line": 334
+        },
+        {
+          "repo": "B",
+          "path": "src/main/resources/application.yaml",
+          "line": 421
+        },
+        {
+          "repo": "B",
+          "path": "src/main/resources/application.yaml",
+          "line": 424
+        },
+        {
+          "repo": "B",
+          "path": "src/main/resources/application.yaml",
+          "line": 425
+        },
+        {
+          "repo": "M",
+          "path": ".github/workflows/ci.yml",
+          "line": 342
+        },
+        {
+          "repo": "M",
+          "path": ".github/workflows/ci.yml",
+          "line": 353
+        }
+      ],
+      "evidence": "Cờ Apple, Tutor, lựa chọn nhà cung cấp và biến release là điều kiện chạy. Không suy diễn giá trị production từ mặc định hoặc tệp môi trường cục bộ."
+    }
+  ],
+  "data_flows": [
+    {
+      "id": "D01",
+      "feature": "Nói, nhận dạng",
+      "sources": [
+        {
+          "repo": "M",
+          "path": "lib/features/speaking/data/repositories/speaking_repository_impl.dart",
+          "line": 372
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/speaking/SpeakingWorker.java",
+          "line": 121
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/speaking/SpeakingTranscriber.java",
+          "line": 61
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/speaking/SpeakingTranscriber.java",
+          "line": 82
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/speaking/SpeakingAiClient.java",
+          "line": 100
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/speaking/SpeakingAiClient.java",
+          "line": 106
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/speaking/SpeakingAiClient.java",
+          "line": 148
+        }
+      ],
+      "transmission": "Bản ghi và định dạng đến Azure Speech theo cấu hình. Nhánh dự phòng dùng client AI, Gemini có thể nhận audio base64, nhánh tương thích OpenAI dùng tệp âm thanh. Không giới hạn ở transcript.",
+      "findings": [
+        "AI01",
+        "PR01"
+      ]
+    },
+    {
+      "id": "D02",
+      "feature": "Nói, hội thoại và báo cáo",
+      "sources": [
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/speaking/SpeakingWorker.java",
+          "line": 136
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/speaking/SpeakingWorker.java",
+          "line": 158
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/speaking/SpeakingWorker.java",
+          "line": 182
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/speaking/SpeakingAiClient.java",
+          "line": 162
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/speaking/SpeakingAiClient.java",
+          "line": 169
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/speaking/CustomScenarioService.java",
+          "line": 149
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/speaking/SpeakingAiClient.java",
+          "line": 359
+        }
+      ],
+      "transmission": "Gemini hoặc endpoint tương thích OpenAI nhận bối cảnh, mục tiêu, CEFR, các lượt gần đây, câu trả lời và yêu cầu tùy chỉnh để phản hồi, gợi ý, đánh giá lượt và mục tiêu.",
+      "findings": [
+        "AI01",
+        "AI02"
+      ]
+    },
+    {
+      "id": "D03",
+      "feature": "Phát âm và xếp lớp",
+      "sources": [
+        {
+          "repo": "M",
+          "path": "lib/features/placement_test/data/placement_test_repository_impl.dart",
+          "line": 83
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/pronunciation/data/api/pronunciation_learning_api.dart",
+          "line": 45
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/ipa/IpaPronunciationServiceImpl.java",
+          "line": 70
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/onboarding/PronunciationService.java",
+          "line": 57
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/audio/AzureAudioAnalysisService.java",
+          "line": 69
+        },
+        {
+          "repo": "B",
+          "path": "src/main/resources/static/legal/privacy-policy.html",
+          "line": 38
+        }
+      ],
+      "transmission": "Mobile nộp audio. Đường chấm IPA và phát âm đưa byte âm thanh và văn bản mẫu vào Azure. Chính sách nêu xếp lớp xử lý đồng bộ. Chưa chứng minh không lưu tạm hoặc phạm vi lưu tại nhà cung cấp.",
+      "findings": [
+        "AI01",
+        "PR02"
+      ]
+    },
+    {
+      "id": "D04",
+      "feature": "Đọc thành tiếng",
+      "sources": [
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/speaking/SpeakingWorker.java",
+          "line": 236
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/audio/AzureTtsService.java",
+          "line": 56
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/audio/IpaTtsService.java",
+          "line": 99
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/practice/ListeningAudioService.java",
+          "line": 56
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/vocabulary/importing/VocabularyImportProcessor.java",
+          "line": 106
+        }
+      ],
+      "transmission": "Azure TTS nhận câu phản hồi, từ, ký hiệu IPA, SSML và lựa chọn giọng. Câu có thể lặp thông tin người dùng. ElevenLabs có tên trong chính sách, chưa xác nhận đang chạy.",
+      "findings": [
+        "PR01",
+        "PR03"
+      ]
+    },
+    {
+      "id": "D05",
+      "feature": "Tutor, truy vấn và lập chỉ mục",
+      "sources": [
+        {
+          "repo": "M",
+          "path": "lib/features/ai_tutor/data/tutor_repository_impl.dart",
+          "line": 371
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/tutor/TutorDocumentService.java",
+          "line": 173
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/tutor/TutorDocumentService.java",
+          "line": 217
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/tutor/DocumentProcessor.java",
+          "line": 220
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/tutor/KnowledgeIndexer.java",
+          "line": 66
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/tutor/KnowledgeRetriever.java",
+          "line": 97
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/tutor/EmbeddingClient.java",
+          "line": 48
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/tutor/EmbeddingClient.java",
+          "line": 57
+        }
+      ],
+      "transmission": "File cá nhân hoặc giáo trình vào dịch vụ tài liệu. Nội dung chia đoạn và truy vấn sang endpoint embedding OpenAI tương thích hoặc Gemini. Tác vụ nền có thể chạy lại. Chưa chứng minh chuyển nguyên file cho LLM.",
+      "findings": [
+        "AI01",
+        "PR02"
+      ]
+    },
+    {
+      "id": "D06",
+      "feature": "Tutor, trả lời và tóm tắt",
+      "sources": [
+        {
+          "repo": "M",
+          "path": "lib/features/ai_tutor/data/tutor_repository_impl.dart",
+          "line": 267
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/tutor/LearnerSnapshotService.java",
+          "line": 36
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/tutor/TutorPromptBuilder.java",
+          "line": 46
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/tutor/TutorPromptBuilder.java",
+          "line": 57
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/tutor/TutorOrchestrator.java",
+          "line": 150
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/tutor/TutorLlmClient.java",
+          "line": 76
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/tutor/DocumentSummarizer.java",
+          "line": 90
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/tutor/ConversationSummarizer.java",
+          "line": 56
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/tutor/TutorAnswerVerifier.java",
+          "line": 46
+        }
+      ],
+      "transmission": "Câu hỏi, vai trò, ngữ cảnh học, lịch sử, tóm tắt, tiêu đề, trích đoạn tài liệu và kết quả học khi có đi vào prompt. LLM cấu hình OpenAI hoặc Gemini. Hậu kiểm trích dẫn và hành động.",
+      "findings": [
+        "AI01",
+        "AI02",
+        "PR03"
+      ]
+    },
+    {
+      "id": "D07",
+      "feature": "Phản hồi cuối lộ trình",
+      "sources": [
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/assessment/FinalFeedbackPromptBuilder.java",
+          "line": 21
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/assessment/FinalFeedbackPromptBuilder.java",
+          "line": 24
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/assessment/FinalFeedbackService.java",
+          "line": 102
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/integration/AiTextService.java",
+          "line": 79
+        }
+      ],
+      "transmission": "Gemini nhận tên gọi, mục tiêu và kết quả tổng hợp khi phát sinh phản hồi. Cần kiểm tra cả đường tự động.",
+      "findings": [
+        "AI01",
+        "PR03"
+      ]
+    },
+    {
+      "id": "D08",
+      "feature": "Dự thảo nhận xét khóa học",
+      "sources": [
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/course/CourseReviewService.java",
+          "line": 191
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/course/AiCourseReviewService.java",
+          "line": 68
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/course/AiCourseReviewService.java",
+          "line": 101
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/course/AiCourseReviewService.java",
+          "line": 107
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/integration/AiTextService.java",
+          "line": 92
+        }
+      ],
+      "transmission": "Gemini nhận tên học viên, khóa, kỳ, số bài nộp đúng và muộn, thiếu, điểm trung bình và hoạt động. Người kích hoạt có thể khác người có dữ liệu.",
+      "findings": [
+        "AI01",
+        "PR03"
+      ]
+    },
+    {
+      "id": "D09",
+      "feature": "Tạo nội dung học",
+      "sources": [
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/vocabulary/VocabularyGenerationService.java",
+          "line": 70
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/vocabulary/VocabularyGenerationService.java",
+          "line": 72
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/vocabulary/VocabularyGenerationService.java",
+          "line": 95
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/integration/ImageGenerationService.java",
+          "line": 26
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/integration/ImageGenerationService.java",
+          "line": 37
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/practice/SkillExerciseGenerationService.java",
+          "line": 152
+        }
+      ],
+      "transmission": "Từ, chủ đề, trình độ và đề bài sang Gemini. Từ và chủ đề vào URL tạo hình Pollinations. Âm thanh từ Azure. Không xác nhận PII trong dữ liệu biên soạn nhưng cần cấm nhập thông tin cá nhân và kiểm quyền ảnh.",
+      "findings": [
+        "IP01",
+        "PR01"
+      ]
+    },
+    {
+      "id": "D10",
+      "feature": "Dịch tại thiết bị",
+      "sources": [
+        {
+          "repo": "M",
+          "path": "lib/features/speaking/data/services/mlkit_translation_service.dart",
+          "line": 32
+        },
+        {
+          "repo": "M",
+          "path": "lib/features/speaking/data/services/mlkit_translation_service.dart",
+          "line": 70
+        },
+        {
+          "repo": "M",
+          "path": "ios/Podfile.lock",
+          "line": 15
+        }
+      ],
+      "transmission": "ML Kit OnDeviceTranslator dịch Anh–Việt. Không tìm thấy upload văn bản trong hàm này. Cần phân biệt tải mô hình và telemetry SDK.",
+      "findings": [
+        "IOS01"
+      ]
+    },
+    {
+      "id": "D11",
+      "feature": "Tệp, chat và hệ thống chẩn đoán",
+      "sources": [
+        {
+          "repo": "M",
+          "path": "lib/features/profile/data/profile_avatar_picker.dart",
+          "line": 59
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/chat/ChatAttachmentService.java",
+          "line": 73
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/chat/ChatNotificationService.java",
+          "line": 38
+        },
+        {
+          "repo": "B",
+          "path": "src/main/java/com/example/english_app/service/notification/FcmService.java",
+          "line": 71
+        },
+        {
+          "repo": "M",
+          "path": "lib/core/logging/firebase_crash_sink.dart",
+          "line": 49
+        }
+      ],
+      "transmission": "Ảnh đã chọn, tệp, tên và đoạn tin, mã thiết bị và chẩn đoán đi qua các luồng riêng. Đây là luồng ngoài AI. Phải đối soát Cloudinary, Firebase và dịch vụ lưu trữ thực tế.",
+      "findings": [
+        "PR04",
+        "PR01"
+      ]
+    }
+  ],
+  "matrix": [
+    {
+      "guideline": "1.1",
+      "status": "RISK",
+      "references": [
+        "AI02",
+        "UG01"
+      ],
+      "reason": "Chưa bao phủ đầu ra AI và nội dung tự do về kỳ thị, bạo lực, hành vi nguy hiểm, tình dục, tôn giáo, tin sai và trục lợi sự kiện. Không khẳng định đã có nội dung vi phạm.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "1.1.1",
+      "status": "RISK",
+      "references": [
+        "AI02",
+        "UG01"
+      ],
+      "reason": "Chưa bao phủ đầu ra AI và nội dung tự do về kỳ thị, bạo lực, hành vi nguy hiểm, tình dục, tôn giáo, tin sai và trục lợi sự kiện. Không khẳng định đã có nội dung vi phạm.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "1.1.2",
+      "status": "RISK",
+      "references": [
+        "AI02",
+        "UG01"
+      ],
+      "reason": "Chưa bao phủ đầu ra AI và nội dung tự do về kỳ thị, bạo lực, hành vi nguy hiểm, tình dục, tôn giáo, tin sai và trục lợi sự kiện. Không khẳng định đã có nội dung vi phạm.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "1.1.3",
+      "status": "RISK",
+      "references": [
+        "AI02",
+        "UG01"
+      ],
+      "reason": "Chưa bao phủ đầu ra AI và nội dung tự do về kỳ thị, bạo lực, hành vi nguy hiểm, tình dục, tôn giáo, tin sai và trục lợi sự kiện. Không khẳng định đã có nội dung vi phạm.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "1.1.4",
+      "status": "RISK",
+      "references": [
+        "AI02",
+        "UG01"
+      ],
+      "reason": "Chưa bao phủ đầu ra AI và nội dung tự do về kỳ thị, bạo lực, hành vi nguy hiểm, tình dục, tôn giáo, tin sai và trục lợi sự kiện. Không khẳng định đã có nội dung vi phạm.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "1.1.5",
+      "status": "RISK",
+      "references": [
+        "AI02",
+        "UG01"
+      ],
+      "reason": "Chưa bao phủ đầu ra AI và nội dung tự do về kỳ thị, bạo lực, hành vi nguy hiểm, tình dục, tôn giáo, tin sai và trục lợi sự kiện. Không khẳng định đã có nội dung vi phạm.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "1.1.6",
+      "status": "RISK",
+      "references": [
+        "AI02",
+        "UG01"
+      ],
+      "reason": "Chưa bao phủ đầu ra AI và nội dung tự do về kỳ thị, bạo lực, hành vi nguy hiểm, tình dục, tôn giáo, tin sai và trục lợi sự kiện. Không khẳng định đã có nội dung vi phạm.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "1.1.7",
+      "status": "RISK",
+      "references": [
+        "AI02",
+        "UG01"
+      ],
+      "reason": "Chưa bao phủ đầu ra AI và nội dung tự do về kỳ thị, bạo lực, hành vi nguy hiểm, tình dục, tôn giáo, tin sai và trục lợi sự kiện. Không khẳng định đã có nội dung vi phạm.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "1.2",
+      "status": "FAIL",
+      "references": [
+        "UG01",
+        "AI02"
+      ],
+      "reason": "Thiếu cơ chế lọc, báo cáo và chặn trong luồng chia sẻ. Đã có kênh hỗ trợ.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "1.2.1",
+      "status": "UNVERIFIED",
+      "references": [
+        "PR05",
+        "UG01"
+      ],
+      "reason": "Cần phân định học liệu do giáo viên tạo với nền tảng creator và kiểm tra giới hạn tuổi khi áp dụng.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "1.2.1(a)",
+      "status": "UNVERIFIED",
+      "references": [
+        "PR05",
+        "UG01"
+      ],
+      "reason": "Cần phân định học liệu do giáo viên tạo với nền tảng creator và kiểm tra giới hạn tuổi khi áp dụng.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "1.3",
+      "status": "UNVERIFIED",
+      "references": [
+        "PR05"
+      ],
+      "reason": "Không xem được trạng thái Kids Category.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "1.4",
+      "status": "RISK",
+      "references": [
+        "AI02"
+      ],
+      "reason": "Kiểm tra phản hồi không cổ súy hành vi nguy hiểm kể cả đóng vai.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "1.4.1",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không có chẩn đoán, liều thuốc, quảng bá chất bị kiểm soát hay điểm kiểm tra giao thông.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "1.4.2",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không có chẩn đoán, liều thuốc, quảng bá chất bị kiểm soát hay điểm kiểm tra giao thông.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "1.4.3",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không có chẩn đoán, liều thuốc, quảng bá chất bị kiểm soát hay điểm kiểm tra giao thông.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "1.4.4",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không có chẩn đoán, liều thuốc, quảng bá chất bị kiểm soát hay điểm kiểm tra giao thông.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "1.4.5",
+      "status": "RISK",
+      "references": [
+        "AI02"
+      ],
+      "reason": "Kiểm tra phản hồi không cổ súy hành vi nguy hiểm kể cả đóng vai.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "1.5",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01"
+      ],
+      "reason": "Trang hỗ trợ mở được. Chưa kiểm chứng hộp thư và đầu mối trong Connect.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "1.6",
+      "status": "RISK",
+      "references": [
+        "PR02",
+        "PR04",
+        "SEC01",
+        "IAP05"
+      ],
+      "reason": "Cần rà riêng tư push, quyền tệp và dữ liệu sau khi xóa.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "1.7",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không phải dịch vụ báo tội phạm.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.1",
+      "status": "UNVERIFIED",
+      "references": [
+        "OPS01",
+        "META01"
+      ],
+      "reason": "Cần tài khoản duyệt, máy thật và toàn bộ hành trình, gồm trạng thái mạng xấu.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.1(a)",
+      "status": "UNVERIFIED",
+      "references": [
+        "OPS01",
+        "META01"
+      ],
+      "reason": "Cần tài khoản duyệt, máy thật và toàn bộ hành trình, gồm trạng thái mạng xấu.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.1(b)",
+      "status": "UNVERIFIED",
+      "references": [
+        "IAP01",
+        "IAP04",
+        "IAP05"
+      ],
+      "reason": "Từng bị từ chối. Chưa có giao dịch từ bản thay thế.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.2",
+      "status": "UNVERIFIED",
+      "references": [
+        "OPS01"
+      ],
+      "reason": "Chưa xem gói Store cuối và cơ chế phân phối beta thực.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.3",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01",
+        "OPS01"
+      ],
+      "reason": "Đối chiếu tính năng, ghi chú thay đổi, tính trung thực và lịch sử xét duyệt.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.3.1",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01",
+        "OPS01"
+      ],
+      "reason": "Đối chiếu tính năng, ghi chú thay đổi, tính trung thực và lịch sử xét duyệt.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.3.1(a)",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01",
+        "OPS01"
+      ],
+      "reason": "Đối chiếu tính năng, ghi chú thay đổi, tính trung thực và lịch sử xét duyệt.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.3.1(b)",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01",
+        "OPS01"
+      ],
+      "reason": "Đối chiếu tính năng, ghi chú thay đổi, tính trung thực và lịch sử xét duyệt.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.3.2",
+      "status": "UNVERIFIED",
+      "references": [
+        "IAP03"
+      ],
+      "reason": "Kiểm tra giới hạn gói, chi phí và nội dung quảng bá IAP.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.3.3",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01"
+      ],
+      "reason": "Thiếu ảnh, preview và danh mục thực tế.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.3.4",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01"
+      ],
+      "reason": "Thiếu ảnh, preview và danh mục thực tế.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.3.5",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01"
+      ],
+      "reason": "Thiếu ảnh, preview và danh mục thực tế.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.3.6",
+      "status": "UNVERIFIED",
+      "references": [
+        "PR05"
+      ],
+      "reason": "Thiếu bảng hỏi độ tuổi.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.3.7",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01"
+      ],
+      "reason": "Chưa đối chiếu tên, từ khóa, biểu tượng, mức phù hợp và ảnh có nhãn nền tảng khác.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.3.8",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01"
+      ],
+      "reason": "Chưa đối chiếu tên, từ khóa, biểu tượng, mức phù hợp và ảnh có nhãn nền tảng khác.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.3.9",
+      "status": "RISK",
+      "references": [
+        "IP01"
+      ],
+      "reason": "Cần giấy phép cho mọi tài sản hiển thị.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.3.10",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01"
+      ],
+      "reason": "Chưa đối chiếu tên, từ khóa, biểu tượng, mức phù hợp và ảnh có nhãn nền tảng khác.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.3.11",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01"
+      ],
+      "reason": "Kiểm tra nếu dùng đặt trước, ghi chú phiên bản, sự kiện và tài sản sáng tạo trên Store.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.3.12",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01"
+      ],
+      "reason": "Kiểm tra nếu dùng đặt trước, ghi chú phiên bản, sự kiện và tài sản sáng tạo trên Store.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.3.13",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01"
+      ],
+      "reason": "Kiểm tra nếu dùng đặt trước, ghi chú phiên bản, sự kiện và tài sản sáng tạo trên Store.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.3.14",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01"
+      ],
+      "reason": "Kiểm tra nếu dùng đặt trước, ghi chú phiên bản, sự kiện và tài sản sáng tạo trên Store.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.4",
+      "status": "UNVERIFIED",
+      "references": [
+        "UX01",
+        "OPS01"
+      ],
+      "reason": "Kiểm tra iPhone, iPad, tài nguyên, nhiệt, pin và sử dụng micro khi chuyển nền.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.4.1",
+      "status": "UNVERIFIED",
+      "references": [
+        "UX01",
+        "OPS01"
+      ],
+      "reason": "Kiểm tra iPhone, iPad, tài nguyên, nhiệt, pin và sử dụng micro khi chuyển nền.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.4.2",
+      "status": "UNVERIFIED",
+      "references": [
+        "UX01",
+        "OPS01"
+      ],
+      "reason": "Kiểm tra iPhone, iPad, tài nguyên, nhiệt, pin và sử dụng micro khi chuyển nền.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.4.3",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không có bản tvOS trong phạm vi.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.4.4",
+      "status": "UNVERIFIED",
+      "references": [
+        "IOS03"
+      ],
+      "reason": "Kiểm tra trải nghiệm từ chối quyền, không buộc sửa thiết lập không liên quan.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.4.5",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Các điều kiện riêng của Mac App Store. Đối tượng là Runner iOS.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.4.5(i)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Các điều kiện riêng của Mac App Store. Đối tượng là Runner iOS.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.4.5(ii)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Các điều kiện riêng của Mac App Store. Đối tượng là Runner iOS.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.4.5(iii)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Các điều kiện riêng của Mac App Store. Đối tượng là Runner iOS.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.4.5(iv)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Các điều kiện riêng của Mac App Store. Đối tượng là Runner iOS.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.4.5(v)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Các điều kiện riêng của Mac App Store. Đối tượng là Runner iOS.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.4.5(vi)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Các điều kiện riêng của Mac App Store. Đối tượng là Runner iOS.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.4.5(vii)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Các điều kiện riêng của Mac App Store. Đối tượng là Runner iOS.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.4.5(viii)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Các điều kiện riêng của Mac App Store. Đối tượng là Runner iOS.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.4.5(ix)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Các điều kiện riêng của Mac App Store. Đối tượng là Runner iOS.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5",
+      "status": "UNVERIFIED",
+      "references": [
+        "IOS01",
+        "OPS01"
+      ],
+      "reason": "Cần kiểm API công khai, code thực thi tải sau, container và thư viện trong archive đã ký.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.1",
+      "status": "UNVERIFIED",
+      "references": [
+        "IOS01",
+        "OPS01"
+      ],
+      "reason": "Cần kiểm API công khai, code thực thi tải sau, container và thư viện trong archive đã ký.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.2",
+      "status": "UNVERIFIED",
+      "references": [
+        "IOS01",
+        "OPS01"
+      ],
+      "reason": "Cần kiểm API công khai, code thực thi tải sau, container và thư viện trong archive đã ký.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.3",
+      "status": "UNVERIFIED",
+      "references": [
+        "IOS01",
+        "OPS01"
+      ],
+      "reason": "Cần kiểm API công khai, code thực thi tải sau, container và thư viện trong archive đã ký.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.4",
+      "status": "RISK",
+      "references": [
+        "IOS02",
+        "PR04"
+      ],
+      "reason": "Dùng fetch và remote notification. Kiểm tra mục đích cùng nội dung.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.5",
+      "status": "UNVERIFIED",
+      "references": [
+        "OPS01"
+      ],
+      "reason": "Chưa thử IPv6-only, DNS64 và cách mở web trong app trên máy.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.6",
+      "status": "UNVERIFIED",
+      "references": [
+        "OPS01"
+      ],
+      "reason": "Chưa thử IPv6-only, DNS64 và cách mở web trong app trên máy.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.7",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Apple bỏ trống số này trong bản đối chiếu.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.8",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không có launcher hoặc desktop thay thế.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.9",
+      "status": "UNVERIFIED",
+      "references": [
+        "IOS03"
+      ],
+      "reason": "Kiểm tra nút phần cứng, âm thanh và các tương tác hệ thống.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.10",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Apple bỏ trống số này trong bản đối chiếu.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.11",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không tích hợp SiriKit, CallKit chặn cuộc gọi hay xác thực khuôn mặt tùy biến.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.11(i)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không tích hợp SiriKit, CallKit chặn cuộc gọi hay xác thực khuôn mặt tùy biến.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.11(ii)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không tích hợp SiriKit, CallKit chặn cuộc gọi hay xác thực khuôn mặt tùy biến.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.11(iii)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không tích hợp SiriKit, CallKit chặn cuộc gọi hay xác thực khuôn mặt tùy biến.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.12",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không tích hợp SiriKit, CallKit chặn cuộc gọi hay xác thực khuôn mặt tùy biến.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.13",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không tích hợp SiriKit, CallKit chặn cuộc gọi hay xác thực khuôn mặt tùy biến.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.14",
+      "status": "RISK",
+      "references": [
+        "IOS03"
+      ],
+      "reason": "Có quyền thu âm. Cần xác nhận chỉ báo và sự đồng ý trong từng màn.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.15",
+      "status": "UNVERIFIED",
+      "references": [
+        "IOS03"
+      ],
+      "reason": "Cần thử trình chọn tài liệu Files và iCloud.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.16",
+      "status": "RISK",
+      "references": [
+        "IOS02",
+        "PR04"
+      ],
+      "reason": "Dùng fetch và remote notification. Kiểm tra mục đích cùng nội dung.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.16(a)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không thấy App Clip, Matter hoặc chức năng quảng cáo hiển thị.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.17",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không thấy App Clip, Matter hoặc chức năng quảng cáo hiển thị.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.18",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không thấy App Clip, Matter hoặc chức năng quảng cáo hiển thị.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "2.5.19",
+      "status": "UNVERIFIED",
+      "references": [
+        "OPS01"
+      ],
+      "reason": "Kiểm tra cờ môi trường, quyền truy cập và ghi chú bản nộp. Mã Google vẫn cần cho Android.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.1",
+      "status": "UNVERIFIED",
+      "references": [
+        "IAP01",
+        "IAP02",
+        "IAP05"
+      ],
+      "reason": "Nhánh iOS dùng IAP. Mua, hoàn tất và khôi phục thực chưa xác minh.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.1.1",
+      "status": "UNVERIFIED",
+      "references": [
+        "IAP01",
+        "IAP02",
+        "IAP05"
+      ],
+      "reason": "Nhánh iOS dùng IAP. Mua, hoàn tất và khôi phục thực chưa xác minh.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.1.1(a)",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01"
+      ],
+      "reason": "Chưa xác minh liên kết mua trên bản phân phối và điều kiện từng storefront. Không thấy CTA VNPay trong luồng nâng cấp iOS.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.1.2",
+      "status": "UNVERIFIED",
+      "references": [
+        "IAP02",
+        "IAP03",
+        "IAP04"
+      ],
+      "reason": "Đối chiếu giá trị liên tục, thời hạn, đổi cấp, giá và thông tin trước khi mua.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.1.2(a)",
+      "status": "UNVERIFIED",
+      "references": [
+        "IAP02",
+        "IAP03",
+        "IAP04"
+      ],
+      "reason": "Đối chiếu giá trị liên tục, thời hạn, đổi cấp, giá và thông tin trước khi mua.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.1.2(b)",
+      "status": "UNVERIFIED",
+      "references": [
+        "IAP02",
+        "IAP03",
+        "IAP04"
+      ],
+      "reason": "Đối chiếu giá trị liên tục, thời hạn, đổi cấp, giá và thông tin trước khi mua.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.1.2(c)",
+      "status": "UNVERIFIED",
+      "references": [
+        "IAP02",
+        "IAP03",
+        "IAP04",
+        "DEL01"
+      ],
+      "reason": "Đối chiếu giá trị liên tục, thời hạn, đổi cấp, giá và thông tin trước khi mua.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.1.3",
+      "status": "UNVERIFIED",
+      "references": [
+        "IAP02"
+      ],
+      "reason": "Đối chiếu quyền từ web và các nền tảng khác với những gì bán qua IAP.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.1.3(a)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Dịch vụ luyện tập cá nhân có thuê bao, không chỉ đọc nội dung, bán doanh nghiệp, vật lý, companion miễn phí hay quản lý quảng cáo.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.1.3(b)",
+      "status": "UNVERIFIED",
+      "references": [
+        "IAP02"
+      ],
+      "reason": "Đối chiếu quyền từ web và các nền tảng khác với những gì bán qua IAP.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.1.3(c)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Dịch vụ luyện tập cá nhân có thuê bao, không chỉ đọc nội dung, bán doanh nghiệp, vật lý, companion miễn phí hay quản lý quảng cáo.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.1.3(d)",
+      "status": "UNVERIFIED",
+      "references": [
+        "IAP02"
+      ],
+      "reason": "Có lớp trực tuyến. Chưa chứng minh mô hình tính phí. Không suy rộng ngoại lệ một kèm một cho lớp nhóm hoặc gói số.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.1.3(e)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Dịch vụ luyện tập cá nhân có thuê bao, không chỉ đọc nội dung, bán doanh nghiệp, vật lý, companion miễn phí hay quản lý quảng cáo.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.1.3(f)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Dịch vụ luyện tập cá nhân có thuê bao, không chỉ đọc nội dung, bán doanh nghiệp, vật lý, companion miễn phí hay quản lý quảng cáo.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.1.3(g)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Dịch vụ luyện tập cá nhân có thuê bao, không chỉ đọc nội dung, bán doanh nghiệp, vật lý, companion miễn phí hay quản lý quảng cáo.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.1.4",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không mở khóa dựa phụ kiện và không có dịch vụ tiền mã hóa.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.1.5",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không mở khóa dựa phụ kiện và không có dịch vụ tiền mã hóa.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.1.5(i)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không mở khóa dựa phụ kiện và không có dịch vụ tiền mã hóa.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.1.5(ii)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không mở khóa dựa phụ kiện và không có dịch vụ tiền mã hóa.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.1.5(iii)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không mở khóa dựa phụ kiện và không có dịch vụ tiền mã hóa.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.1.5(iv)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không mở khóa dựa phụ kiện và không có dịch vụ tiền mã hóa.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.1.5(v)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không mở khóa dựa phụ kiện và không có dịch vụ tiền mã hóa.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.2",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01"
+      ],
+      "reason": "Xác nhận điều kiện truy cập và giới hạn lãnh thổ thực tế.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.2.1",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không kinh doanh danh mục app, cho thuê nội dung, Wallet, bảo hiểm, quyên góp, quà tiền hoặc giao dịch tài chính.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.2.1(i)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không kinh doanh danh mục app, cho thuê nội dung, Wallet, bảo hiểm, quyên góp, quà tiền hoặc giao dịch tài chính.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.2.1(ii)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không kinh doanh danh mục app, cho thuê nội dung, Wallet, bảo hiểm, quyên góp, quà tiền hoặc giao dịch tài chính.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.2.1(iii)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không kinh doanh danh mục app, cho thuê nội dung, Wallet, bảo hiểm, quyên góp, quà tiền hoặc giao dịch tài chính.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.2.1(iv)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không kinh doanh danh mục app, cho thuê nội dung, Wallet, bảo hiểm, quyên góp, quà tiền hoặc giao dịch tài chính.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.2.1(v)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không kinh doanh danh mục app, cho thuê nội dung, Wallet, bảo hiểm, quyên góp, quà tiền hoặc giao dịch tài chính.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.2.1(vi)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không kinh doanh danh mục app, cho thuê nội dung, Wallet, bảo hiểm, quyên góp, quà tiền hoặc giao dịch tài chính.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.2.1(vii)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không kinh doanh danh mục app, cho thuê nội dung, Wallet, bảo hiểm, quyên góp, quà tiền hoặc giao dịch tài chính.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.2.1(viii)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không kinh doanh danh mục app, cho thuê nội dung, Wallet, bảo hiểm, quyên góp, quà tiền hoặc giao dịch tài chính.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.2.2",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01"
+      ],
+      "reason": "Xác nhận điều kiện truy cập và giới hạn lãnh thổ thực tế.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.2.2(i)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không phân phối ứng dụng, tạo lưu lượng quảng cáo, huy động vốn, can thiệp hạng dịch vụ khác, giao dịch quyền chọn hoặc cho vay.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.2.2(ii)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Apple bỏ trống số này trong bản đối chiếu.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.2.2(iii)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không phân phối ứng dụng, tạo lưu lượng quảng cáo, huy động vốn, can thiệp hạng dịch vụ khác, giao dịch quyền chọn hoặc cho vay.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.2.2(iv)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không phân phối ứng dụng, tạo lưu lượng quảng cáo, huy động vốn, can thiệp hạng dịch vụ khác, giao dịch quyền chọn hoặc cho vay.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.2.2(v)",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01"
+      ],
+      "reason": "Xác nhận điều kiện truy cập và giới hạn lãnh thổ thực tế.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.2.2(vi)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Apple bỏ trống số này trong bản đối chiếu.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.2.2(vii)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không phân phối ứng dụng, tạo lưu lượng quảng cáo, huy động vốn, can thiệp hạng dịch vụ khác, giao dịch quyền chọn hoặc cho vay.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.2.2(viii)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không phân phối ứng dụng, tạo lưu lượng quảng cáo, huy động vốn, can thiệp hạng dịch vụ khác, giao dịch quyền chọn hoặc cho vay.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.2.2(ix)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không phân phối ứng dụng, tạo lưu lượng quảng cáo, huy động vốn, can thiệp hạng dịch vụ khác, giao dịch quyền chọn hoặc cho vay.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "3.2.2(x)",
+      "status": "PASS",
+      "references": [
+        "S06"
+      ],
+      "reason": "Không thấy khóa tính năng bằng đánh giá hoặc tải app trong mã Flutter đã rà.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.1",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01",
+        "IP01"
+      ],
+      "reason": "Chưa so thương hiệu, icon, nội dung giả mạo và quyền dùng tên trên Store.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.1(a)",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01",
+        "IP01"
+      ],
+      "reason": "Chưa so thương hiệu, icon, nội dung giả mạo và quyền dùng tên trên Store.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.1(b)",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01",
+        "IP01"
+      ],
+      "reason": "Chưa so thương hiệu, icon, nội dung giả mạo và quyền dùng tên trên Store.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.1(c)",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01",
+        "IP01"
+      ],
+      "reason": "Chưa so thương hiệu, icon, nội dung giả mạo và quyền dùng tên trên Store.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.2",
+      "status": "UNVERIFIED",
+      "references": [
+        "S05",
+        "OPS01"
+      ],
+      "reason": "Giá trị học tập có bằng chứng trong mã. Khả năng hoạt động độc lập trên máy đích còn chờ thử.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.2.1",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không có ARKit.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.2.2",
+      "status": "PASS",
+      "references": [
+        "S05"
+      ],
+      "reason": "Ứng dụng có giá trị học tập tương tác riêng với thu âm, luyện tập và lịch sử.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.2.3",
+      "status": "UNVERIFIED",
+      "references": [
+        "OPS01"
+      ],
+      "reason": "Thử phụ thuộc app khác khi tham gia buổi học và thông báo dung lượng tải mô hình dịch.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.2.3(i)",
+      "status": "UNVERIFIED",
+      "references": [
+        "OPS01"
+      ],
+      "reason": "Thử phụ thuộc app khác khi tham gia buổi học và thông báo dung lượng tải mô hình dịch.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.2.3(ii)",
+      "status": "UNVERIFIED",
+      "references": [
+        "OPS01"
+      ],
+      "reason": "Thử phụ thuộc app khác khi tham gia buổi học và thông báo dung lượng tải mô hình dịch.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.2.4",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Apple bỏ trống số này trong bản đối chiếu.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.2.5",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Apple bỏ trống số này trong bản đối chiếu.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.2.6",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01"
+      ],
+      "reason": "Chưa so các app cùng nhà phát hành, nguồn mẫu thương mại và trùng lặp danh mục.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.2.7",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không có máy tính từ xa hoặc streaming game.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.2.7(a)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không có máy tính từ xa hoặc streaming game.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.2.7(b)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không có máy tính từ xa hoặc streaming game.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.2.7(c)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không có máy tính từ xa hoặc streaming game.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.2.7(d)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không có máy tính từ xa hoặc streaming game.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.2.7(e)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không có máy tính từ xa hoặc streaming game.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.3",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01"
+      ],
+      "reason": "Chưa so các app cùng nhà phát hành, nguồn mẫu thương mại và trùng lặp danh mục.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.3(a)",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01"
+      ],
+      "reason": "Chưa so các app cùng nhà phát hành, nguồn mẫu thương mại và trùng lặp danh mục.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.3(b)",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01"
+      ],
+      "reason": "Chưa so các app cùng nhà phát hành, nguồn mẫu thương mại và trùng lặp danh mục.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.4",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không thấy target bàn phím, Safari hoặc extension phân phối độc lập.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.4.1",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không thấy target bàn phím, Safari hoặc extension phân phối độc lập.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.4.2",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không thấy target bàn phím, Safari hoặc extension phân phối độc lập.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.4.3",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Apple bỏ trống số này trong bản đối chiếu.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.5",
+      "status": "UNVERIFIED",
+      "references": [
+        "OPS01",
+        "PR04"
+      ],
+      "reason": "Cần kiểm tra dịch vụ Apple, nguồn thông tin và vận hành chống spam.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.5.1",
+      "status": "UNVERIFIED",
+      "references": [
+        "OPS01",
+        "PR04"
+      ],
+      "reason": "Cần kiểm tra dịch vụ Apple, nguồn thông tin và vận hành chống spam.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.5.2",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không dùng Apple Music hay Game Center. Xếp hạng học tập do ứng dụng quản lý.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.5.2(i)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không dùng Apple Music hay Game Center. Xếp hạng học tập do ứng dụng quản lý.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.5.2(ii)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không dùng Apple Music hay Game Center. Xếp hạng học tập do ứng dụng quản lý.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.5.2(iii)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không dùng Apple Music hay Game Center. Xếp hạng học tập do ứng dụng quản lý.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.5.3",
+      "status": "UNVERIFIED",
+      "references": [
+        "OPS01",
+        "PR04"
+      ],
+      "reason": "Cần kiểm tra dịch vụ Apple, nguồn thông tin và vận hành chống spam.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.5.4",
+      "status": "RISK",
+      "references": [
+        "PR04"
+      ],
+      "reason": "Có thể lộ trích đoạn chat trên màn hình khóa.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.5.5",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không dùng Apple Music hay Game Center. Xếp hạng học tập do ứng dụng quản lý.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.5.6",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01"
+      ],
+      "reason": "Kiểm tra emoji trong tài sản đóng gói và metadata.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.6",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Apple bỏ trống số này trong bản đối chiếu.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.7",
+      "status": "UNVERIFIED",
+      "references": [
+        "AI02"
+      ],
+      "reason": "Tutor là hội thoại tích hợp. Cần phân định với phần mềm chatbot được cung cấp từ xa. Nếu áp dụng, rà cầu nối API, quyền, chỉ mục, universal link và hạn tuổi.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.7.1",
+      "status": "RISK",
+      "references": [
+        "AI02",
+        "UG01"
+      ],
+      "reason": "Nếu thuộc 4.7, còn rủi ro về bảo vệ dữ liệu, kiểm duyệt và thanh toán.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.7.2",
+      "status": "UNVERIFIED",
+      "references": [
+        "AI02"
+      ],
+      "reason": "Tutor là hội thoại tích hợp. Cần phân định với phần mềm chatbot được cung cấp từ xa. Nếu áp dụng, rà cầu nối API, quyền, chỉ mục, universal link và hạn tuổi.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.7.3",
+      "status": "UNVERIFIED",
+      "references": [
+        "AI02"
+      ],
+      "reason": "Tutor là hội thoại tích hợp. Cần phân định với phần mềm chatbot được cung cấp từ xa. Nếu áp dụng, rà cầu nối API, quyền, chỉ mục, universal link và hạn tuổi.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.7.4",
+      "status": "UNVERIFIED",
+      "references": [
+        "AI02"
+      ],
+      "reason": "Tutor là hội thoại tích hợp. Cần phân định với phần mềm chatbot được cung cấp từ xa. Nếu áp dụng, rà cầu nối API, quyền, chỉ mục, universal link và hạn tuổi.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.7.5",
+      "status": "UNVERIFIED",
+      "references": [
+        "AI02"
+      ],
+      "reason": "Tutor là hội thoại tích hợp. Cần phân định với phần mềm chatbot được cung cấp từ xa. Nếu áp dụng, rà cầu nối API, quyền, chỉ mục, universal link và hạn tuổi.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.8",
+      "status": "PASS",
+      "references": [
+        "S01"
+      ],
+      "reason": "Phạm vi mã iOS chỉ có đăng nhập tài khoản nội bộ, chặn cả OAuth callback. Bản nộp còn phải xác minh.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.9",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không triển khai Apple Pay.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "4.10",
+      "status": "PASS",
+      "references": [
+        "S02"
+      ],
+      "reason": "Gói trong mã bán dịch vụ học tập và hạn mức, không bán riêng quyền hệ thống.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1",
+      "status": "FAIL",
+      "references": [
+        "AI01"
+      ],
+      "reason": "Thiếu đồng ý rõ ràng trước chia sẻ dữ liệu cá nhân với AI. Các mục cha phản ánh cùng lỗi.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.1",
+      "status": "RISK",
+      "references": [
+        "PR01",
+        "PR02"
+      ],
+      "reason": "Chính sách có trong app nhưng cần khớp xử lý và xóa thực.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.1(i)",
+      "status": "RISK",
+      "references": [
+        "PR01",
+        "PR02",
+        "IOS01"
+      ],
+      "reason": "Chính sách có trong app nhưng cần khớp xử lý và xóa thực.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.1(ii)",
+      "status": "FAIL",
+      "references": [
+        "AI01",
+        "SEC01",
+        "IOS03"
+      ],
+      "reason": "Quyền thu âm không bao phủ việc chia sẻ dữ liệu cá nhân cho AI.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.1(iii)",
+      "status": "RISK",
+      "references": [
+        "PR03"
+      ],
+      "reason": "Giảm tên thật, lịch sử và thông tin trong dữ liệu đầu vào.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.1(iv)",
+      "status": "UNVERIFIED",
+      "references": [
+        "IOS03"
+      ],
+      "reason": "Thử đúng hành vi khi quyền bị từ chối hoặc rút lại.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.1(v)",
+      "status": "RISK",
+      "references": [
+        "PR02",
+        "DEL01"
+      ],
+      "reason": "Có xóa trong app, cần kiểm tra dữ liệu còn lại và thuê bao.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.1(vi)",
+      "status": "UNVERIFIED",
+      "references": [
+        "IOS01"
+      ],
+      "reason": "Kiểm tra SDK thu thập ngầm và cách hiển thị web thực tế.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.1(vii)",
+      "status": "UNVERIFIED",
+      "references": [
+        "IOS01"
+      ],
+      "reason": "Kiểm tra SDK thu thập ngầm và cách hiển thị web thực tế.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.1(viii)",
+      "status": "UNVERIFIED",
+      "references": [
+        "PR03",
+        "PR05"
+      ],
+      "reason": "Rà dữ liệu do giáo viên cung cấp, tổ chức sở hữu app và trường hợp dữ liệu cá nhân nhạy cảm.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.1(ix)",
+      "status": "UNVERIFIED",
+      "references": [
+        "PR03",
+        "PR05"
+      ],
+      "reason": "Rà dữ liệu do giáo viên cung cấp, tổ chức sở hữu app và trường hợp dữ liệu cá nhân nhạy cảm.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.1(x)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không dựa trên ngoại lệ lấy thông tin liên hệ tùy chọn. Tài khoản dùng để lưu dữ liệu học.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.2",
+      "status": "FAIL",
+      "references": [
+        "AI01"
+      ],
+      "reason": "Thiếu đồng ý rõ ràng trước chia sẻ dữ liệu cá nhân với AI. Các mục cha phản ánh cùng lỗi.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.2(i)",
+      "status": "FAIL",
+      "references": [
+        "AI01",
+        "PR01",
+        "PR03",
+        "PR04",
+        "IOS01"
+      ],
+      "reason": "Thiếu đồng ý rõ ràng trước chia sẻ dữ liệu cá nhân với AI. Các mục cha phản ánh cùng lỗi.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.2(ii)",
+      "status": "UNVERIFIED",
+      "references": [
+        "PR01",
+        "IOS01"
+      ],
+      "reason": "Chưa kiểm tra hợp đồng sử dụng lại dữ liệu, liên kết định danh và theo dõi.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.2(iii)",
+      "status": "UNVERIFIED",
+      "references": [
+        "PR01",
+        "IOS01"
+      ],
+      "reason": "Chưa kiểm tra hợp đồng sử dụng lại dữ liệu, liên kết định danh và theo dõi.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.2(iv)",
+      "status": "UNVERIFIED",
+      "references": [
+        "PR01"
+      ],
+      "reason": "Có chọn ảnh đại diện. Đối chiếu dữ liệu ảnh không dùng tạo danh bạ hoặc liên hệ trái phép.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.2(v)",
+      "status": "UNVERIFIED",
+      "references": [
+        "PR01"
+      ],
+      "reason": "Có chọn ảnh đại diện. Đối chiếu dữ liệu ảnh không dùng tạo danh bạ hoặc liên hệ trái phép.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.2(vi)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không thấy sử dụng HomeKit, HealthKit hoặc Apple Pay.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.2(vii)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không thấy sử dụng HomeKit, HealthKit hoặc Apple Pay.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.3",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không dùng dữ liệu sức khỏe, nghiên cứu y tế hay HealthKit.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.3(i)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không dùng dữ liệu sức khỏe, nghiên cứu y tế hay HealthKit.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.3(ii)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không dùng dữ liệu sức khỏe, nghiên cứu y tế hay HealthKit.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.3(iii)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không dùng dữ liệu sức khỏe, nghiên cứu y tế hay HealthKit.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.3(iv)",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không dùng dữ liệu sức khỏe, nghiên cứu y tế hay HealthKit.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.4",
+      "status": "UNVERIFIED",
+      "references": [
+        "PR05"
+      ],
+      "reason": "Chưa rõ người dùng trẻ em, quyền cha mẹ và điều kiện SDK.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.4(a)",
+      "status": "UNVERIFIED",
+      "references": [
+        "PR05"
+      ],
+      "reason": "Chưa rõ người dùng trẻ em, quyền cha mẹ và điều kiện SDK.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.4(b)",
+      "status": "UNVERIFIED",
+      "references": [
+        "PR05"
+      ],
+      "reason": "Chưa rõ người dùng trẻ em, quyền cha mẹ và điều kiện SDK.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.1.5",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không thấy Core Location hoặc quyền vị trí cho luồng đã rà.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.2",
+      "status": "RISK",
+      "references": [
+        "IP01",
+        "OPS02"
+      ],
+      "reason": "Điều kiện sử dụng lại và quyền thương mại cần đối chiếu.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.2.1",
+      "status": "RISK",
+      "references": [
+        "IP01"
+      ],
+      "reason": "Điều kiện sử dụng lại và quyền thương mại cần đối chiếu.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.2.2",
+      "status": "RISK",
+      "references": [
+        "IP01"
+      ],
+      "reason": "Điều kiện sử dụng lại và quyền thương mại cần đối chiếu.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.2.3",
+      "status": "UNVERIFIED",
+      "references": [
+        "IP01",
+        "META01"
+      ],
+      "reason": "Kiểm quyền tải media bên ngoài và tài sản có sản phẩm Apple, tuyên bố bảo chứng, giải thưởng nếu có.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.2.4",
+      "status": "UNVERIFIED",
+      "references": [
+        "IP01",
+        "META01"
+      ],
+      "reason": "Kiểm quyền tải media bên ngoài và tài sản có sản phẩm Apple, tuyên bố bảo chứng, giải thưởng nếu có.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.2.4(a)",
+      "status": "UNVERIFIED",
+      "references": [
+        "IP01",
+        "META01"
+      ],
+      "reason": "Kiểm quyền tải media bên ngoài và tài sản có sản phẩm Apple, tuyên bố bảo chứng, giải thưởng nếu có.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.2.4(b)",
+      "status": "UNVERIFIED",
+      "references": [
+        "IP01",
+        "META01"
+      ],
+      "reason": "Kiểm quyền tải media bên ngoài và tài sản có sản phẩm Apple, tuyên bố bảo chứng, giải thưởng nếu có.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.2.5",
+      "status": "UNVERIFIED",
+      "references": [
+        "IP01",
+        "META01"
+      ],
+      "reason": "Kiểm quyền tải media bên ngoài và tài sản có sản phẩm Apple, tuyên bố bảo chứng, giải thưởng nếu có.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.3",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không có cờ bạc, xổ số, cuộc thi nhận thưởng, VPN hoặc MDM. Điểm học không quy đổi tiền trong luồng đã rà.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.3.1",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không có cờ bạc, xổ số, cuộc thi nhận thưởng, VPN hoặc MDM. Điểm học không quy đổi tiền trong luồng đã rà.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.3.2",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không có cờ bạc, xổ số, cuộc thi nhận thưởng, VPN hoặc MDM. Điểm học không quy đổi tiền trong luồng đã rà.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.3.3",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không có cờ bạc, xổ số, cuộc thi nhận thưởng, VPN hoặc MDM. Điểm học không quy đổi tiền trong luồng đã rà.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.3.4",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không có cờ bạc, xổ số, cuộc thi nhận thưởng, VPN hoặc MDM. Điểm học không quy đổi tiền trong luồng đã rà.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.4",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không có cờ bạc, xổ số, cuộc thi nhận thưởng, VPN hoặc MDM. Điểm học không quy đổi tiền trong luồng đã rà.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.5",
+      "status": "NOT APPLICABLE",
+      "references": [],
+      "reason": "Không có cờ bạc, xổ số, cuộc thi nhận thưởng, VPN hoặc MDM. Điểm học không quy đổi tiền trong luồng đã rà.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.6",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01",
+        "UX01"
+      ],
+      "reason": "Hành vi nhà phát triển, đánh giá, định danh, quảng bá, chất lượng vận hành cần Connect và chỉ số thực.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.6.1",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01",
+        "UX01"
+      ],
+      "reason": "Hành vi nhà phát triển, đánh giá, định danh, quảng bá, chất lượng vận hành cần Connect và chỉ số thực.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.6.2",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01",
+        "UX01",
+        "OPS02"
+      ],
+      "reason": "Hành vi nhà phát triển, đánh giá, định danh, quảng bá, chất lượng vận hành cần Connect và chỉ số thực.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.6.3",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01",
+        "UX01"
+      ],
+      "reason": "Hành vi nhà phát triển, đánh giá, định danh, quảng bá, chất lượng vận hành cần Connect và chỉ số thực.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    },
+    {
+      "guideline": "5.6.4",
+      "status": "UNVERIFIED",
+      "references": [
+        "META01",
+        "UX01"
+      ],
+      "reason": "Hành vi nhà phát triển, đánh giá, định danh, quảng bá, chất lượng vận hành cần Connect và chỉ số thực.",
+      "official_url": "https://developer.apple.com/app-store/review/guidelines/"
+    }
+  ],
+  "route_declarations": [
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 173,
+      "path_expression": "AppRoutes.league",
+      "nearby_builder": "LeaguePage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 186,
+      "path_expression": "AppRoutes.profileInformation",
+      "nearby_builder": "PersonalInformationPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 191,
+      "path_expression": "AppRoutes.homePersonalization",
+      "nearby_builder": "HomePersonalizationPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 195,
+      "path_expression": "'/learning/speaking'",
+      "nearby_builder": "redirect",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 200,
+      "path_expression": "'/settings'",
+      "nearby_builder": "redirect",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 205,
+      "path_expression": "'/settings/change-password'",
+      "nearby_builder": "redirect",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 210,
+      "path_expression": "AppRoutes.splash",
+      "nearby_builder": "SplashPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 214,
+      "path_expression": "AppRoutes.appIntro",
+      "nearby_builder": "AppOnboardingPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 242,
+      "path_expression": "AppRoutes.onboarding",
+      "nearby_builder": "AccountSetupPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 291,
+      "path_expression": "AppRoutes.login",
+      "nearby_builder": "_authTransitionPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 302,
+      "path_expression": "AppRoutes.register",
+      "nearby_builder": "_authTransitionPage,RegisterPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 328,
+      "path_expression": "AppRoutes.forgotPassword",
+      "nearby_builder": "_authTransitionPage,ForgotPasswordPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 358,
+      "path_expression": "AppRoutes.premium",
+      "nearby_builder": "PremiumPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 363,
+      "path_expression": "finalAssessmentPath",
+      "nearby_builder": "FinalAssessmentPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 371,
+      "path_expression": "'session'",
+      "nearby_builder": "FinalAssessmentSessionPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 379,
+      "path_expression": "'report/:id'",
+      "nearby_builder": "FinalAssessmentReportPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 416,
+      "path_expression": "AppRoutes.home",
+      "nearby_builder": "HomePage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 431,
+      "path_expression": "AppRoutes.notifications",
+      "nearby_builder": "NotificationPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 440,
+      "path_expression": "AppRoutes.todayPlan",
+      "nearby_builder": "TodayPlanPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 460,
+      "path_expression": "AppRoutes.roadmap",
+      "nearby_builder": "RoadmapPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 477,
+      "path_expression": "'history'",
+      "nearby_builder": "RoadmapHistoryPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 483,
+      "path_expression": "':version'",
+      "nearby_builder": "NotFoundPage,RoadmapHistoryPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 509,
+      "path_expression": "AppRoutes.practice",
+      "nearby_builder": "PracticePage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 514,
+      "path_expression": "'speaking'",
+      "nearby_builder": "builder",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 538,
+      "path_expression": "'scenarios'",
+      "nearby_builder": "redirect",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 545,
+      "path_expression": "'new'",
+      "nearby_builder": "ScenarioEditorPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 555,
+      "path_expression": "':id'",
+      "nearby_builder": "CustomScenarioDetailPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 568,
+      "path_expression": "'edit'",
+      "nearby_builder": "ScenarioEditorPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 588,
+      "path_expression": "'history'",
+      "nearby_builder": "SpeakingHistoryPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 595,
+      "path_expression": "':sessionId'",
+      "nearby_builder": "SpeakingReportPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 610,
+      "path_expression": "'reports/:sessionId'",
+      "nearby_builder": "SpeakingReportPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 627,
+      "path_expression": "AppRoutes.learning",
+      "nearby_builder": "VocabularyHomePage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 650,
+      "path_expression": "AppRoutes.progress",
+      "nearby_builder": "builder",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 659,
+      "path_expression": "view.name",
+      "nearby_builder": "builder",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 668,
+      "path_expression": "'vocabulary'",
+      "nearby_builder": "VocabularyProgressPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 675,
+      "path_expression": "'history'",
+      "nearby_builder": "RoundHistoryPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 683,
+      "path_expression": "'pronunciation'",
+      "nearby_builder": "IpaMasteryScreen",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 694,
+      "path_expression": "AppRoutes.profile",
+      "nearby_builder": "ProfilePage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 718,
+      "path_expression": "'settings'",
+      "nearby_builder": "SettingsPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 725,
+      "path_expression": "'appearance'",
+      "nearby_builder": "SettingsPreferencePage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 732,
+      "path_expression": "'language'",
+      "nearby_builder": "SettingsPreferencePage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 739,
+      "path_expression": "'change-password'",
+      "nearby_builder": "ChangePasswordPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 959,
+      "path_expression": "'pronunciation'",
+      "nearby_builder": "PronunciationHomeScreen",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 963,
+      "path_expression": "'assignment/:exampleWordId'",
+      "nearby_builder": "NotFoundPage,IpaPracticeScreen",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 989,
+      "path_expression": "'ipa'",
+      "nearby_builder": "IpaLibraryScreen",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 993,
+      "path_expression": "':phonemeId'",
+      "nearby_builder": "IpaDetailScreen",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 1007,
+      "path_expression": "'history'",
+      "nearby_builder": "IpaHistoryScreen",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 1017,
+      "path_expression": "':practiceId'",
+      "nearby_builder": "IpaHistoryDetailScreen",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 1032,
+      "path_expression": "'examples/:exampleWordId/practice'",
+      "nearby_builder": "IpaPracticeScreen",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 1052,
+      "path_expression": "'rules'",
+      "nearby_builder": "PronunciationRulesScreen",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 1056,
+      "path_expression": "':ruleId'",
+      "nearby_builder": "PronunciationRuleDetailScreen",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 1065,
+      "path_expression": "'minimal-pairs'",
+      "nearby_builder": "MinimalPairsScreen",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 1071,
+      "path_expression": "'mastery'",
+      "nearby_builder": "IpaMasteryScreen",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 1075,
+      "path_expression": "'bookmarks'",
+      "nearby_builder": "IpaBookmarksScreen",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 1079,
+      "path_expression": "'dialogues'",
+      "nearby_builder": "_UnsupportedPronunciationRoutePage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 1083,
+      "path_expression": "':dialogueId'",
+      "nearby_builder": "_UnsupportedPronunciationRoutePage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 1088,
+      "path_expression": "'turns/:turnId/practice'",
+      "nearby_builder": "_UnsupportedPronunciationRoutePage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/app_router.dart",
+      "line": 1097,
+      "path_expression": "'history'",
+      "nearby_builder": "_UnsupportedPronunciationRoutePage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/chat_routes.dart",
+      "line": 12,
+      "path_expression": "chatListPath",
+      "nearby_builder": "ChatConversationsPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/chat_routes.dart",
+      "line": 24,
+      "path_expression": "'$chatListPath/course/:courseId/teacher'",
+      "nearby_builder": "NotFoundPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/chat_routes.dart",
+      "line": 48,
+      "path_expression": "'$chatListPath/teacher/:counterpartId'",
+      "nearby_builder": "NotFoundPage,ChatContactPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/chat_routes.dart",
+      "line": 64,
+      "path_expression": "'$chatListPath/:conversationId'",
+      "nearby_builder": "NotFoundPage,ChatDetailPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/classroom_routes.dart",
+      "line": 19,
+      "path_expression": "'${ClassroomLocations.classes}/catalog/:courseId'",
+      "nearby_builder": "ClassroomsPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/classroom_routes.dart",
+      "line": 39,
+      "path_expression": "ClassroomLocations.classes",
+      "nearby_builder": "ClassroomsPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/classroom_routes.dart",
+      "line": 52,
+      "path_expression": "'${ClassroomLocations.classes}/:courseId'",
+      "nearby_builder": "NotFoundPage,ClassroomDetailPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/tutor_routes.dart",
+      "line": 11,
+      "path_expression": "TutorLocations.root",
+      "nearby_builder": "builder",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/tutor_routes.dart",
+      "line": 20,
+      "path_expression": "'${TutorLocations.root}/new'",
+      "nearby_builder": "NotFoundPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/app/router/tutor_routes.dart",
+      "line": 55,
+      "path_expression": "'${TutorLocations.root}/:id'",
+      "nearby_builder": "NotFoundPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/skill_practice/presentation/exercise_routes.dart",
+      "line": 25,
+      "path_expression": "'${ExerciseLocations.root}/start/:id'",
+      "nearby_builder": "NotFoundPage,ExercisePageView",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/skill_practice/presentation/exercise_routes.dart",
+      "line": 87,
+      "path_expression": "'${ExerciseLocations.root}/results/:id'",
+      "nearby_builder": "NotFoundPage,ExerciseResultPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/skill_practice/presentation/exercise_routes.dart",
+      "line": 102,
+      "path_expression": "ExerciseLocations.catalog(skill)",
+      "nearby_builder": "ExerciseCatalogPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/skill_practice/presentation/exercise_routes.dart",
+      "line": 114,
+      "path_expression": "ExerciseLocations.history(skill)",
+      "nearby_builder": "ExerciseCatalogPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/vocabulary/presentation/vocabulary_routes.dart",
+      "line": 51,
+      "path_expression": "'vocabulary/topics'",
+      "nearby_builder": "VocabularyTopicsPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/vocabulary/presentation/vocabulary_routes.dart",
+      "line": 57,
+      "path_expression": "':id'",
+      "nearby_builder": "NotFoundPage,VocabularyListPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/vocabulary/presentation/vocabulary_routes.dart",
+      "line": 74,
+      "path_expression": "'vocabulary/words'",
+      "nearby_builder": "VocabularyListPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/vocabulary/presentation/vocabulary_routes.dart",
+      "line": 83,
+      "path_expression": "':id'",
+      "nearby_builder": "NotFoundPage,VocabularyDetailPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/vocabulary/presentation/vocabulary_routes.dart",
+      "line": 101,
+      "path_expression": "'vocabulary/progress'",
+      "nearby_builder": "redirect",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/vocabulary/presentation/vocabulary_routes.dart",
+      "line": 106,
+      "path_expression": "'vocabulary/game-history'",
+      "nearby_builder": "redirect",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/vocabulary/presentation/vocabulary_routes.dart",
+      "line": 111,
+      "path_expression": "'vocabulary/flashcards'",
+      "nearby_builder": "FlashcardPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/vocabulary/presentation/vocabulary_routes.dart",
+      "line": 127,
+      "path_expression": "'vocabulary/review'",
+      "nearby_builder": "ReviewSessionPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/vocabulary/presentation/vocabulary_routes.dart",
+      "line": 149,
+      "path_expression": "'vocabulary/games'",
+      "nearby_builder": "RoundCatalogPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/vocabulary/presentation/vocabulary_routes.dart",
+      "line": 169,
+      "path_expression": "'topic/:topicId'",
+      "nearby_builder": "NotFoundPage,RoundWordsPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/vocabulary/presentation/vocabulary_routes.dart",
+      "line": 183,
+      "path_expression": "'history'",
+      "nearby_builder": "NotFoundPage,RoundTopicHistoryPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/vocabulary/presentation/vocabulary_routes.dart",
+      "line": 199,
+      "path_expression": "'word/:wordId'",
+      "nearby_builder": "NotFoundPage,WordRoundPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/vocabulary/presentation/vocabulary_routes.dart",
+      "line": 217,
+      "path_expression": "'round/:roundId'",
+      "nearby_builder": "NotFoundPage,WordRoundPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/vocabulary/presentation/vocabulary_routes.dart",
+      "line": 239,
+      "path_expression": "'history'",
+      "nearby_builder": "RoundHistoryPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/vocabulary/presentation/vocabulary_routes.dart",
+      "line": 253,
+      "path_expression": "':type'",
+      "nearby_builder": "NotFoundPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/vocabulary/presentation/vocabulary_routes.dart",
+      "line": 280,
+      "path_expression": "'assignments'",
+      "nearby_builder": "WordAssignmentsPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/vocabulary/presentation/vocabulary_routes.dart",
+      "line": 284,
+      "path_expression": "state.uri.path.replaceFirst(",
+      "nearby_builder": "WordAssignmentsPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/vocabulary/presentation/vocabulary_routes.dart",
+      "line": 299,
+      "path_expression": "':courseId/:assignmentId'",
+      "nearby_builder": "NotFoundPage,AssignmentEntryPage",
+      "runtime": "UNVERIFIED"
+    },
+    {
+      "file": "lib/features/vocabulary/presentation/vocabulary_routes.dart",
+      "line": 318,
+      "path_expression": "'submission'",
+      "nearby_builder": "NotFoundPage,WordSubmissionPage",
+      "runtime": "UNVERIFIED"
+    }
+  ],
+  "sdk_inventory": [
+    {
+      "plugin": "audio_session-0.1.25",
+      "manifests": 0,
+      "reasons": "",
+      "lockfile_line": 68,
+      "archive": "UNVERIFIED"
+    },
+    {
+      "plugin": "connectivity_plus-7.3.2",
+      "manifests": 1,
+      "reasons": "",
+      "lockfile_line": 244,
+      "archive": "UNVERIFIED"
+    },
+    {
+      "plugin": "file_selector_ios-0.5.3+6",
+      "manifests": 1,
+      "reasons": "",
+      "lockfile_line": 396,
+      "archive": "UNVERIFIED"
+    },
+    {
+      "plugin": "firebase_core-4.15.0",
+      "manifests": 0,
+      "reasons": "",
+      "lockfile_line": 444,
+      "archive": "UNVERIFIED"
+    },
+    {
+      "plugin": "firebase_crashlytics-5.4.0",
+      "manifests": 0,
+      "reasons": "",
+      "lockfile_line": 468,
+      "archive": "UNVERIFIED"
+    },
+    {
+      "plugin": "firebase_messaging-16.7.0",
+      "manifests": 1,
+      "reasons": "CA92.1",
+      "lockfile_line": 484,
+      "archive": "UNVERIFIED"
+    },
+    {
+      "plugin": "flutter_native_splash-2.4.8",
+      "manifests": 0,
+      "reasons": "",
+      "lockfile_line": 582,
+      "archive": "UNVERIFIED"
+    },
+    {
+      "plugin": "flutter_secure_storage_darwin-0.3.2",
+      "manifests": 1,
+      "reasons": "",
+      "lockfile_line": 606,
+      "archive": "UNVERIFIED"
+    },
+    {
+      "plugin": "google_mlkit_commons-0.13.0",
+      "manifests": 0,
+      "reasons": "",
+      "lockfile_line": 728,
+      "archive": "UNVERIFIED"
+    },
+    {
+      "plugin": "google_mlkit_translation-0.15.1",
+      "manifests": 0,
+      "reasons": "",
+      "lockfile_line": 736,
+      "archive": "UNVERIFIED"
+    },
+    {
+      "plugin": "image_picker_ios-0.8.13+10",
+      "manifests": 1,
+      "reasons": "",
+      "lockfile_line": 832,
+      "archive": "UNVERIFIED"
+    },
+    {
+      "plugin": "in_app_purchase_storekit-0.4.13+3",
+      "manifests": 1,
+      "reasons": "",
+      "lockfile_line": 896,
+      "archive": "UNVERIFIED"
+    },
+    {
+      "plugin": "just_audio-0.9.46",
+      "manifests": 0,
+      "reasons": "",
+      "lockfile_line": 968,
+      "archive": "UNVERIFIED"
+    },
+    {
+      "plugin": "open_file_ios-1.1.0",
+      "manifests": 0,
+      "reasons": "",
+      "lockfile_line": 1144,
+      "archive": "UNVERIFIED"
+    },
+    {
+      "plugin": "package_info_plus-10.2.2",
+      "manifests": 1,
+      "reasons": "",
+      "lockfile_line": 1200,
+      "archive": "UNVERIFIED"
+    },
+    {
+      "plugin": "permission_handler_apple-9.4.10",
+      "manifests": 1,
+      "reasons": "1C8F.1",
+      "lockfile_line": 1296,
+      "archive": "UNVERIFIED"
+    },
+    {
+      "plugin": "record_ios-2.1.1",
+      "manifests": 1,
+      "reasons": "",
+      "lockfile_line": 1432,
+      "archive": "UNVERIFIED"
+    },
+    {
+      "plugin": "rive_native-0.1.11",
+      "manifests": 0,
+      "reasons": "",
+      "lockfile_line": 1512,
+      "archive": "UNVERIFIED"
+    },
+    {
+      "plugin": "shared_preferences_foundation-2.5.6",
+      "manifests": 1,
+      "reasons": "1C8F.1",
+      "lockfile_line": 1544,
+      "archive": "UNVERIFIED"
+    },
+    {
+      "plugin": "sqflite_darwin-2.4.4",
+      "manifests": 1,
+      "reasons": "",
+      "lockfile_line": 1685,
+      "archive": "UNVERIFIED"
+    },
+    {
+      "plugin": "url_launcher_ios-6.4.2",
+      "manifests": 1,
+      "reasons": "",
+      "lockfile_line": 1805,
+      "archive": "UNVERIFIED"
+    }
+  ],
+  "skills": [
+    {
+      "repo": "safaiyeh/app-store-review-skill",
+      "sha": "7197cff003728b660542b37d6b6d0167fe2ec1ed"
+    },
+    {
+      "repo": "danieleborghe/apple-appstore-compliance-checker-skill",
+      "sha": "9023ccf7970d9d290d18797d5d9c2540f2ff33e5"
+    }
+  ],
+  "release_checks": {
+    "mobile": {
+      "run": "https://github.com/Dat271001/nexlingo/actions/runs/49605028587",
+      "head": "cc8f782",
+      "same_tree": true,
+      "validation": "success",
+      "testflight": "skipped",
+      "android_internal": "success"
+    },
+    "backend": {
+      "run": "https://github.com/ManhND17/english-app-backend/actions/runs/49600491238",
+      "head": "f0f028f",
+      "same_tree": true,
+      "tests": "success",
+      "deploy": "success"
+    },
+    "legal_pages": {
+      "terms-of-service.html": 200,
+      "privacy-policy.html": 200,
+      "support.html": 200,
+      "account-deletion.html": 200
+    },
+    "anonymous_get": {
+      "/api/v1/me/ai-usage": 401,
+      "/api/v1/iap/apple/products": 401
+    },
+    "rejected_build": "UNVERIFIED",
+    "reviewer_http_trace": "UNVERIFIED",
+    "actual_purchase": "UNVERIFIED"
+  }
+}

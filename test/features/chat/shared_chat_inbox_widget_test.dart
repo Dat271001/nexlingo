@@ -83,6 +83,47 @@ void main() {
   );
 
   testWidgets(
+    'only a confirmed long press clears history and keeps the teacher reachable',
+    (tester) async {
+      final chat = ChatFake()
+        ..contactsResult = const Result.success([
+          ChatContact(
+            counterpartId: 15,
+            fullName: 'John Smith',
+            canChat: true,
+            conversationId: 1,
+          ),
+        ]);
+      final billing = FakeBillingRepository([])..plan = BillingPlan.proMax;
+      final harness = await _mount(tester, chat, billing, initial: '/messages');
+      await tester.pumpAndSettle();
+      final row = find.byKey(const ValueKey('teacher-15'));
+      final confirm = find.byKey(const Key('chatClearConfirm'));
+      await tester.longPress(row);
+      await tester.pumpAndSettle();
+      expect(confirm, findsOneWidget);
+      await tester.tap(find.byKey(const Key('chatClearCancel')));
+      await tester.pumpAndSettle();
+      expect(chat.clearedIds, isEmpty);
+      await tester.longPress(row);
+      await tester.pumpAndSettle();
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+      expect(chat.clearedIds, [1]);
+      expect(harness.inbox.state.conversations, isEmpty);
+      expect(row, findsOneWidget);
+      final contact = find.descendant(of: row, matching: find.byType(InkWell));
+      expect(tester.widget<InkWell>(contact).onLongPress, isNull);
+      expect(confirm, findsNothing);
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(find.byType(ChatDetailPage), findsOneWidget);
+      expect(chat.openCalls, 0);
+      await harness.dispose(tester);
+    },
+  );
+
+  testWidgets(
     'return refresh preserves rows and only pagination shows a footer spinner',
     (tester) async {
       final chat = ChatFake()

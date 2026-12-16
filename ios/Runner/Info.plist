@@ -91,9 +91,9 @@
 			<string>UIInterfaceOrientationLandscapeRight</string>
 		</array>
 		<key>NSMicrophoneUsageDescription</key>
-		<string>Nexlingo needs access to your microphone to record your pronunciation for assessment and feedback.</string>
+		<string>NexLingo records your voice for speaking practice, pronunciation feedback, and placement assessments.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
-		<string>Nexlingo uses your selected photo to update your profile picture.</string>
+		<string>NexLingo uses the photo you select as your profile picture.</string>
 		<key>UIStatusBarHidden</key>
 		<false/>
 	</dict>

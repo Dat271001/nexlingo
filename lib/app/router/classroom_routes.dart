@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/di/injection.dart';
+import 'package:nexlingo/core/config/platform_features.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
 import 'package:nexlingo/features/chat/presentation/chat_pages.dart';
@@ -40,7 +41,9 @@ List<RouteBase> classroomRoutes() => [
     builder: (context, state) => _ClassroomEntry(
       builder: (useCases) => ClassroomsPage(
         useCases: useCases,
-        messagesAction: const ChatInboxButton(floating: true),
+        messagesAction: PlatformFeatures.userMessaging
+            ? const ChatInboxButton(floating: true)
+            : null,
         collection: ClassroomLocations.collectionFromUri(state.uri),
         invalidation: state.extra is CourseDashboardInvalidation
             ? state.extra! as CourseDashboardInvalidation
@@ -70,11 +73,13 @@ List<RouteBase> classroomRoutes() => [
           courseId: id,
           materialId: materialId,
           initialTab: initialTab,
-          chatActionBuilder: (_, course) => ChatCourseTeacherButton(
-            courseId: course.id,
-            teacherId: course.teacherId,
-            teacherName: course.teacherName,
-          ),
+          chatActionBuilder: !PlatformFeatures.userMessaging
+              ? null
+              : (_, course) => ChatCourseTeacherButton(
+                  courseId: course.id,
+                  teacherId: course.teacherId,
+                  teacherName: course.teacherName,
+                ),
           assignmentsBuilder: (_, courseId) => WordAssignmentsPage(
             repository: getIt<MinigameRepository>(),
             courseId: courseId,
@@ -101,12 +106,14 @@ final class _ClassroomEntry extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocBuilder<SessionBloc, SessionState>(
     builder: (context, session) => session is SessionAuthenticated
-        ? KeyedSubtree(
-            key: ValueKey(session.user.id),
-            child: ChatConnectionBoundary(
-              child: builder(ClassroomUseCases(getIt<ClassroomRepository>())),
-            ),
-          )
+        ? KeyedSubtree(key: ValueKey(session.user.id), child: _content())
         : const SizedBox.shrink(),
   );
+
+  Widget _content() {
+    final child = builder(ClassroomUseCases(getIt<ClassroomRepository>()));
+    return PlatformFeatures.userMessaging
+        ? ChatConnectionBoundary(child: child)
+        : child;
+  }
 }

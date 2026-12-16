@@ -125,7 +125,15 @@ void main() {
     test(
       'verified sandbox subscription displays separately from the server plan',
       () async {
+        await cubit.close();
+        var account = '1';
+        cubit = BillingCubit(
+          repository: repository,
+          store: store,
+          currentSessionAccount: () => account,
+        );
         await ready();
+        expect(cubit.hasVerifiedAppleSandbox, isFalse);
         repository.planResult = const Result.success(BillingPlan.basic);
         repository.verification = const Result.success(
           BillingEntitlement(
@@ -142,6 +150,9 @@ void main() {
         expect(cubit.state.plan, BillingPlan.basic);
         expect(cubit.state.displayedPlan, BillingPlan.premium);
         expect(cubit.state.canBuy(premiumProduct), isFalse);
+        expect(cubit.hasVerifiedAppleSandbox, isTrue);
+        account = '2';
+        expect(cubit.hasVerifiedAppleSandbox, isFalse);
         await cubit.setAccount('2');
         expect(cubit.state.displayedPlan, isNull);
       },

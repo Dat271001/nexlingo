@@ -229,24 +229,33 @@ final class ChatRealtimeService implements ChatRealtime, TutorRealtime {
         if (parsed != null) _tutorEvents.add(parsed);
         return;
       }
-      if (type != 'chat.message' && type != 'chat.read') {
+      final updated = type == 'chat.message.updated';
+      if (type != 'chat.message' &&
+          !updated &&
+          type != 'chat.read' &&
+          type != 'chat.conversation.updated') {
         logger.debug('Chat realtime: unsupported event ignored');
         return;
       }
       final eventId = ChatMapper.text(event['eventId']);
       if (eventId != null && _seen.contains(eventId)) return;
       ChatEvent parsed;
-      if (type == 'chat.message') {
+      if (type == 'chat.conversation.updated') {
+        final data = ChatMapper.object(event['data']);
+        parsed = ChatRefreshEvent(
+          ChatMapper.realtimeId(data['conversationId']),
+        );
+      } else if (type == 'chat.message' || updated) {
         int? conversation;
         try {
           final data = ChatMapper.object(event['data']);
           conversation = ChatMapper.realtimeId(data['conversationId']);
           final message = ChatMapper.message(
-            data['message'],
+            data['message'] ?? data,
             realtimeUserId: userId,
           );
           if (message.conversationId != conversation) return;
-          parsed = ChatMessageEvent(message);
+          parsed = ChatMessageEvent(message, updated: updated);
           logger.debug('Chat realtime: message received');
         } on Object {
           parsed = ChatRefreshEvent(conversation);

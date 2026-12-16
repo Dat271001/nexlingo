@@ -33,10 +33,11 @@ final class ChatConversation {
     this.lastMessageId,
     this.lastMessageContent,
     this.lastMessageAt,
+    this.clearedBeforeId = 0,
     this.unreadCount = 0,
     this.canSend = false,
   });
-  final int id, counterpartId, unreadCount;
+  final int id, counterpartId, unreadCount, clearedBeforeId;
   final String counterpartName;
   final String? counterpartEmail,
       counterpartAvatar,
@@ -55,6 +56,7 @@ final class ChatConversation {
     lastMessageId: lastMessageId,
     lastMessageContent: lastMessageContent,
     lastMessageAt: lastMessageAt,
+    clearedBeforeId: clearedBeforeId,
     unreadCount: unreadCount,
   );
 }
@@ -113,6 +115,9 @@ final class ChatMessage {
     this.content,
     this.attachmentUrl,
     this.createdAt,
+    this.editedAt,
+    this.deleted = false,
+    this.isSystem = false,
     required this.mine,
     this.delivery = ChatDelivery.sent,
     this.uncertain = false,
@@ -128,8 +133,10 @@ final class ChatMessage {
       clientMessageId,
       content,
       attachmentUrl;
-  final DateTime? createdAt;
-  final bool mine, uncertain;
+  final DateTime? createdAt, editedAt;
+  final bool mine, uncertain, deleted, isSystem;
+  bool get actionable =>
+      id != null && delivery == ChatDelivery.sent && !deleted && !isSystem;
   final ChatDelivery delivery;
   final ChatImage? localImage;
   final double? uploadProgress;
@@ -145,6 +152,9 @@ final class ChatMessage {
     content: content,
     attachmentUrl: attachmentUrl,
     createdAt: createdAt,
+    editedAt: editedAt,
+    deleted: deleted,
+    isSystem: isSystem,
     mine: mine,
     delivery: delivery,
     localOrder: localOrder,
@@ -165,6 +175,9 @@ final class ChatMessage {
     content: content,
     attachmentUrl: attachmentUrl ?? this.attachmentUrl,
     createdAt: createdAt,
+    editedAt: editedAt,
+    deleted: deleted,
+    isSystem: isSystem,
     mine: mine,
     delivery: delivery ?? this.delivery,
     localImage: localImage,
@@ -199,6 +212,7 @@ abstract interface class ChatRepository {
   Future<Result<List<ChatContact>>> contacts({bool refresh = false});
   Future<Result<ChatPage>> conversations({int page = 0});
   Future<Result<ChatConversation>> conversation(int id);
+  Future<Result<void>> clearConversation(int id);
   Future<Result<ChatConversation>> open(ChatContact contact);
   Future<Result<List<ChatMessage>>> messages(int id, {int? before, int? after});
   Future<Result<ChatMessage>> send(
@@ -207,6 +221,8 @@ abstract interface class ChatRepository {
     String? content,
     String? attachmentUrl,
   });
+  Future<Result<ChatMessage>> editMessage(int messageId, String content);
+  Future<Result<ChatMessage>> recallMessage(int messageId);
   Future<Result<void>> read(int id, int lastReadMessageId);
   Future<Result<int>> unread();
   Future<Result<RealtimeTicket>> ticket();
@@ -224,8 +240,9 @@ sealed class ChatEvent {
 }
 
 final class ChatMessageEvent extends ChatEvent {
-  const ChatMessageEvent(this.message);
+  const ChatMessageEvent(this.message, {this.updated = false});
   final ChatMessage message;
+  final bool updated;
 }
 
 final class ChatReadEvent extends ChatEvent {
@@ -256,6 +273,10 @@ abstract interface class ChatRealtime {
   void invalidateConversation(int conversationId);
   Future<void> dispose();
 }
+
+// PATCH requires non-blank text even for images. The server counts UTF-16 units.
+bool validChatEdit(String text) =>
+    text.trim().isNotEmpty && text.length <= 2000;
 
 bool validChatContent(String? content, {bool hasImage = false}) =>
     (content?.runes.length ?? 0) <= 2000 &&

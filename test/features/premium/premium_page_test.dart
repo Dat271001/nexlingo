@@ -888,6 +888,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   testWidgets(
+    'iOS manages current and lower plans before restore without store prices',
+    (tester) async {
+      repository.plan = BillingPlan.proMax;
+      store.offers = [];
+      final opened = <Uri>[];
+      await pump(
+        tester,
+        openLink: (uri) async {
+          opened.add(uri);
+          return true;
+        },
+      );
+      expect(cubit.state.subscription, isNull);
+      await tester.tap(checkout);
+      await tester.pumpAndSettle();
+      expect(
+        opened.single.toString(),
+        'https://apps.apple.com/account/subscriptions',
+      );
+      await tester.tap(find.byKey(const ValueKey('billingPlan-premium')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('billingPlanStatus')));
+      await tester.pumpAndSettle();
+      expect(opened, [opened.first, opened.first]);
+      expect(store.buyCount, 0);
+      expect(store.restoreCount, 0);
+      expect(cubit.state.plan, BillingPlan.proMax);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+  );
+  testWidgets(
     'lower plan opens verified management without buying or granting access',
     (tester) async {
       store.restored = [restoredPremium];

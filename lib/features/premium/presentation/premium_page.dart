@@ -143,26 +143,27 @@ final class _PremiumPageState extends State<PremiumPage>
           (offer) =>
               offer.productId == product.id && offer.price.trim().isNotEmpty,
         );
-    final canRenew =
-        renewal &&
-        !state.planUnavailable &&
-        hasPrice &&
-        state.load == BillingLoad.ready &&
-        state.purchaseSupported &&
+    // Apple manages subscriptions at account level, even before a restore.
+    final canManage =
+        widget.cubit != null &&
         !busy &&
         !state.managing &&
         state.action != BillingAction.pending &&
-        state.subscription?.productId == product.id;
-    final canManageLowerPlan =
+        (apple ||
+            (state.subscription != null &&
+                state.catalog != null &&
+                state.purchaseSupported &&
+                state.load == BillingLoad.ready));
+    final canRenew =
+        canManage &&
+        (apple ||
+            (!state.planUnavailable &&
+                hasPrice &&
+                state.subscription?.productId == product.id));
+    final manageLowerPlan =
         state.displayedPlan != null &&
         selected.index < state.displayedPlan!.index &&
-        state.subscription != null &&
-        state.catalog != null &&
-        state.purchaseSupported &&
-        state.load == BillingLoad.ready &&
-        !busy &&
-        !state.managing &&
-        state.action != BillingAction.pending;
+        (apple || state.subscription != null);
     return Scaffold(
       backgroundColor: colors.surface,
       body: DecoratedBox(
@@ -489,7 +490,8 @@ final class _PremiumPageState extends State<PremiumPage>
                     ),
                   ),
                 )
-              else if (product != null && (state.offered(product) || renewal))
+              else if ((product != null && state.offered(product)) ||
+                  (renewal && (apple || product != null)))
                 Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(
@@ -517,7 +519,8 @@ final class _PremiumPageState extends State<PremiumPage>
                             ? (canRenew
                                   ? () => widget.cubit?.manage(widget.openLink)
                                   : null)
-                            : (hasPrice &&
+                            : (product != null &&
+                                      hasPrice &&
                                       state.load == BillingLoad.ready &&
                                       !state.managing &&
                                       !_startingCheckout &&
@@ -535,14 +538,12 @@ final class _PremiumPageState extends State<PremiumPage>
                     buttonKey: const Key('billingPlanStatus'),
                     label: state.action == BillingAction.pending
                         ? billingActionText(l, state.action)
-                        : state.displayedPlan != null &&
-                              selected.index < state.displayedPlan!.index &&
-                              state.subscription != null
+                        : manageLowerPlan
                         ? l.billingManage
                         : selected == state.displayedPlan
                         ? l.billingYourPlan
                         : l.billingUnavailable,
-                    onPressed: canManageLowerPlan
+                    onPressed: manageLowerPlan && canManage
                         ? () => widget.cubit?.manage(widget.openLink)
                         : null,
                   ),

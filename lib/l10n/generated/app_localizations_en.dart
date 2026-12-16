@@ -203,6 +203,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatTitle => 'Messages';
 
   @override
+  String get aiSharingTitle => 'Data sharing with AI services';
+
+  @override
+  String get aiSharingPrompt => 'Allow NexLingo to share data with AI?';
+
+  @override
+  String get aiSharingDetails =>
+      'Depending on the feature, NexLingo may send questions, selected document content, voice recordings, transcripts and learning results to OpenAI, Google Gemini or Microsoft Azure to answer questions, practise conversations and assess pronunciation.';
+
+  @override
+  String get aiSharingChoice =>
+      'You can decline and still use other features. Your choice applies to this account on this device. You can change it in Settings.';
+
+  @override
+  String get aiSharingAllow => 'Allow';
+
+  @override
+  String get aiSharingDecline => 'Don’t allow';
+
+  @override
+  String get aiSharingOn => 'Allowed on this device';
+
+  @override
+  String get aiSharingOff => 'Not allowed on this device';
+
+  @override
+  String get aiSharingRequired =>
+      'To use this feature, enable data sharing with AI in Settings.';
+
+  @override
+  String get aiSharingSaveError =>
+      'Couldn’t save your choice. Please try again.';
+
+  @override
+  String get chatClearConversation => 'Delete conversation';
+
+  @override
+  String chatClearPrompt(String name) {
+    return 'Delete your chat history with $name? Others can still see past messages. The conversation will reappear when there’s a new message.';
+  }
+
+  @override
+  String get chatClearFailed =>
+      'Couldn’t delete the conversation. Please try again.';
+
+  @override
   String get chatMessageTeacher => 'Message your teacher';
 
   @override
@@ -247,6 +293,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatSent => 'Sent';
+
+  @override
+  String get chatEdit => 'Edit message';
+
+  @override
+  String get chatEdited => 'Edited';
+
+  @override
+  String get chatEditInvalid => 'Enter between 1 and 2,000 characters.';
+
+  @override
+  String get chatDelete => 'Delete message';
+
+  @override
+  String get chatDeletePrompt =>
+      'This will remove the message and any attachments for everyone. You can’t undo this.';
+
+  @override
+  String get chatDeleted => 'Message removed';
+
+  @override
+  String get chatReport => 'Report message';
+
+  @override
+  String get chatReportPrompt =>
+      'NexLingo will open an email draft with the conversation and message IDs. Describe the issue and tap Send in your email app.';
+
+  @override
+  String get chatReportOpen => 'Compose email';
+
+  @override
+  String get chatReportUnavailable =>
+      'Couldn’t open your email app. You can send your report to the address below.';
 
   @override
   String get chatRead => 'Read';
@@ -2203,10 +2282,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billingTestSubscription => 'Sandbox test subscription';
 
   @override
-  String get loginSetPasswordHint =>
-      'Already have an account without a password? Use “Forgot password?” to set one by email.';
-
-  @override
   String get billingConfiguration =>
       'Could not open checkout. Please try again later.';
 
@@ -2587,6 +2662,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deleteAccountConfirmationMessage =>
       'Submit a request to delete your NexLingo account. You will be signed out once the request is accepted.';
+
+  @override
+  String get deleteAccountAppleSubscriptionWarning =>
+      'If you subscribed through the App Store, Apple will continue billing you after you delete your account. Cancel your subscription before deleting your account to avoid future charges.';
 
   @override
   String get deleteAccountFailed =>
@@ -3013,13 +3092,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeSuggestions => 'Recommended for you';
 
   @override
-  String get homeBannerSpeakingTitle => 'Speak with AI';
+  String get homeBannerSpeakingTitle => 'Daily speaking practice';
 
   @override
-  String get homeBannerSpeakingBody => 'Speak naturally with feedback from AI.';
+  String get homeBannerSpeakingBody => 'Practise everyday conversations.';
 
   @override
-  String get homeBannerSpeakingLabel => 'AI SPEAKING';
+  String get homeBannerSpeakingLabel => 'SPEAKING';
 
   @override
   String get homeBannerPronunciationLabel => 'IPA';
