@@ -9,11 +9,13 @@ import 'package:nexlingo/design_system/foundations/app_motion.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import '../domain/chat.dart';
 import 'chat_detail_cubit.dart';
 import 'chat_inbox_cubit.dart';
+import 'chat_message_actions.dart';
 import 'chat_widgets.dart';
 
 const chatListPath = '/messages';
@@ -295,6 +297,34 @@ class _ChatConversationsPageState extends State<ChatConversationsPage> {
     }
   }
 
+  Future<void> _clearConversation(ChatConversation conversation) async {
+    if (opening != null || upgrading) return;
+    final inbox = context.read<ChatInboxCubit>();
+    final account = inbox.account;
+    if (account == null) return;
+    final l = context.l10n;
+    var failed = false;
+    await showNexLingoDialog(
+      context: context,
+      icon: Icons.delete_outline,
+      title: l.chatClearConversation,
+      message: l.chatClearPrompt(conversation.counterpartName),
+      primaryKey: const Key('chatClearConfirm'),
+      primaryLabel: l.chatClearConversation,
+      secondaryKey: const Key('chatClearCancel'),
+      secondaryLabel: l.profileCancel,
+      destructive: true,
+      onPrimary: () async {
+        if (!mounted || account != inbox.account) return true;
+        failed = !await inbox.clearConversation(conversation.id);
+        return true;
+      },
+    );
+    if (mounted && failed && account == inbox.account) {
+      AppNotification.showError(message: l.chatClearFailed);
+    }
+  }
+
   void _failure(ChatInboxState state) {
     if (ModalRoute.of(context)?.isCurrent != true) return;
     final failure = state.failure ?? state.contactsFailure;
@@ -405,6 +435,9 @@ class _ChatConversationsPageState extends State<ChatConversationsPage> {
                   key: ValueKey('teacher-${thread.counterpartId}'),
                   thread: thread,
                   onTap: () => _open(thread),
+                  onLongPress: thread.conversation == null
+                      ? null
+                      : () => _clearConversation(thread.conversation!),
                 );
               },
             ),
@@ -416,15 +449,21 @@ class _ChatConversationsPageState extends State<ChatConversationsPage> {
 }
 
 class _ChatThreadRow extends StatelessWidget {
-  const _ChatThreadRow({required this.thread, this.onTap, super.key});
+  const _ChatThreadRow({
+    required this.thread,
+    this.onTap,
+    this.onLongPress,
+    super.key,
+  });
   final ChatThread thread;
-  final VoidCallback? onTap;
+  final VoidCallback? onTap, onLongPress;
   @override
   Widget build(BuildContext context) {
     final c = thread.conversation, theme = Theme.of(context);
     final unread = c?.unreadCount ?? 0;
     return InkWell(
       onTap: onTap,
+      onLongPress: onLongPress,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
         child: Row(
@@ -975,6 +1014,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                                       ? c.counterpartAvatar
                                       : null,
                                   message: m,
+                                  onLongPress: () =>
+                                      showChatMessageActions(context, cubit, m),
                                   read:
                                       m.mine &&
                                       m.id != null &&

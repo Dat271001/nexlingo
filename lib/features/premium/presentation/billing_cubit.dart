@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/result.dart';
+import 'package:nexlingo/core/navigation/app_external_links.dart';
 import '../data/apple_billing_diagnostics.dart';
 import '../domain/billing_models.dart';
 import '../domain/billing_repository.dart';
@@ -170,6 +171,12 @@ final class BillingCubit extends Cubit<BillingState> {
   StreamSubscription<List<StorePurchase>>? _subscription;
   Future<void> _activation = Future.value(), _tail = Future.value();
   String? _account;
+  bool get hasVerifiedAppleSandbox =>
+      _isApple &&
+      !isClosed &&
+      _account != null &&
+      currentSessionAccount?.call() == _account &&
+      state.sandboxSubscription != null;
   int _epoch = 0, _planRead = 0, _received = 0;
   bool _restoring = false, _loading = false, _restoreSucceeded = false;
   bool _backgroundRestore = false;
@@ -769,7 +776,7 @@ final class BillingCubit extends Cubit<BillingState> {
     emit(state.copy(managing: true));
     try {
       final uri = defaultTargetPlatform == TargetPlatform.iOS
-          ? Uri.parse('https://apps.apple.com/account/subscriptions')
+          ? AppExternalLinks.appleSubscriptions
           : Uri.https('play.google.com', '/store/account/subscriptions', {
               'sku': subscription!.productId,
               'package': catalog!.packageName,

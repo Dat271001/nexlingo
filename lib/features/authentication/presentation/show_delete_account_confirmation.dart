@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
@@ -8,7 +10,10 @@ import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
 
 final _openDeleteDialogs = Expando<bool>();
 
-Future<void> showDeleteAccountConfirmation(BuildContext context) async {
+Future<void> showDeleteAccountConfirmation(
+  BuildContext context, {
+  required VoidCallback? onManageSubscriptions,
+}) async {
   final navigator = Navigator.of(context, rootNavigator: true);
   final session = context.read<SessionBloc>();
   final previous = session.state;
@@ -18,6 +23,8 @@ Future<void> showDeleteAccountConfirmation(BuildContext context) async {
     return;
   }
   final l = context.l10n;
+  // Settings can open before StoreKit has reported the account's subscriptions.
+  final apple = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
   SessionState expectedSession = previous;
   _openDeleteDialogs[navigator] = true;
   try {
@@ -25,7 +32,23 @@ Future<void> showDeleteAccountConfirmation(BuildContext context) async {
       context: context,
       dialogKey: const Key('deleteAccountConfirmationDialog'),
       title: l.deleteAccountConfirmationTitle,
-      message: l.deleteAccountConfirmationMessage,
+      message: apple ? null : l.deleteAccountConfirmationMessage,
+      body: apple
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(l.deleteAccountConfirmationMessage),
+                const SizedBox(height: AppSpacing.space3),
+                Text(l.deleteAccountAppleSubscriptionWarning),
+                TextButton(
+                  key: const Key('deleteAccountManageSubscriptions'),
+                  onPressed: onManageSubscriptions,
+                  child: Text(l.billingManage),
+                ),
+              ],
+            )
+          : null,
       icon: Icons.person_remove_outlined,
       destructive: true,
       primaryLabel: l.deleteAccountButton,

@@ -208,6 +208,7 @@ class ChatMessageBubble extends StatelessWidget {
     required this.read,
     required this.onRetry,
     required this.onCancelUpload,
+    this.onLongPress,
     this.senderName,
     this.senderAvatar,
     this.showStatus = true,
@@ -217,6 +218,7 @@ class ChatMessageBubble extends StatelessWidget {
   final bool read;
   final bool showStatus;
   final VoidCallback onRetry, onCancelUpload;
+  final VoidCallback? onLongPress;
   final String? senderName, senderAvatar;
   @override
   Widget build(BuildContext context) {
@@ -231,7 +233,7 @@ class ChatMessageBubble extends StatelessWidget {
     final name = m.senderName?.trim().isNotEmpty == true
         ? m.senderName!
         : senderName ?? '';
-    final bubble = ConstrainedBox(
+    final content = ConstrainedBox(
       constraints: BoxConstraints(
         maxWidth: (MediaQuery.sizeOf(context).width * .72).clamp(0, 440),
       ),
@@ -274,7 +276,16 @@ class ChatMessageBubble extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                   ],
-                  if (m.attachmentUrl != null || m.localImage != null) ...[
+                  if (m.deleted)
+                    Text(
+                      l.chatDeleted,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  if (!m.deleted &&
+                      (m.attachmentUrl != null || m.localImage != null)) ...[
                     _AttachmentPreviewLink(
                       message: m,
                       child: SizedBox(
@@ -313,12 +324,19 @@ class ChatMessageBubble extends StatelessWidget {
                       ),
                     if (m.content != null) const SizedBox(height: 8),
                   ],
-                  if (m.content != null)
+                  if (!m.deleted && m.content != null)
                     Text(
                       m.content!,
                       style: Theme.of(
                         context,
                       ).textTheme.bodyLarge?.copyWith(color: colors.onSurface),
+                    ),
+                  if (!m.deleted && m.editedAt != null)
+                    Text(
+                      l.chatEdited,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
                   if (m.createdAt != null &&
                       (!m.mine ||
@@ -335,7 +353,9 @@ class ChatMessageBubble extends StatelessWidget {
                 ],
               ),
             ),
-            if (m.mine && (showStatus || m.delivery != ChatDelivery.sent))
+            if (!m.deleted &&
+                m.mine &&
+                (showStatus || m.delivery != ChatDelivery.sent))
               Padding(
                 padding: const EdgeInsets.only(top: 3, left: 2, right: 2),
                 child: Wrap(
@@ -367,6 +387,10 @@ class ChatMessageBubble extends StatelessWidget {
           ],
         ),
       ),
+    );
+    final bubble = GestureDetector(
+      onLongPress: m.actionable ? onLongPress : null,
+      child: content,
     );
     return Align(
       alignment: m.mine

@@ -177,22 +177,15 @@ final class ChatRepositoryImpl implements ChatRepository {
     query: {'page': page, 'size': 20},
   );
   @override
-  Future<Result<ChatConversation>> conversation(int id) async {
-    final rev = revision, generation = _generation;
-    var page = 0;
-    while (rev == revision && generation == _generation) {
-      final result = await conversations(page: page);
-      if (result.isFailure) return Result.failure(result.failureOrNull!);
-      final data = result.dataOrNull!;
-      final match = data.items.where((c) => c.id == id).firstOrNull;
-      if (match != null) return Result.success(match);
-      if (!data.hasMore || data.page != page) {
-        return Result.failure(issue(9453));
-      }
-      page++;
-    }
-    return const Result.failure(_expired);
-  }
+  Future<Result<ChatConversation>> conversation(int id) =>
+      // A cleared conversation remains accessible to members but is absent from the inbox.
+      _call('GET', '/api/v1/chat/conversations/$id', (v) {
+        final conversation = ChatMapper.conversation(v);
+        if (conversation.id != id) {
+          throw const FormatException('Conversation mismatch');
+        }
+        return conversation;
+      });
 
   @override
   Future<Result<ChatConversation>> open(ChatContact contact) {
@@ -275,6 +268,35 @@ final class ChatRepositoryImpl implements ChatRepository {
       },
     );
   }
+
+  @override
+  Future<Result<void>> clearConversation(int id) =>
+      _call<void>('DELETE', '/api/v1/chat/conversations/$id', (_) {});
+
+  @override
+  Future<Result<ChatMessage>> editMessage(int messageId, String content) {
+    final text = content.trim();
+    if (!validChatEdit(text)) {
+      return Future.value(Result.failure(issue(9454)));
+    }
+    return _changeMessage(messageId, 'PATCH', data: {'content': text});
+  }
+
+  @override
+  Future<Result<ChatMessage>> recallMessage(int messageId) =>
+      _changeMessage(messageId, 'DELETE');
+
+  Future<Result<ChatMessage>> _changeMessage(
+    int messageId,
+    String method, {
+    Map<String, String>? data,
+  }) => _call(method, '/api/v1/chat/messages/$messageId', (v) {
+    final message = ChatMapper.message(v);
+    if (message.id != messageId || message.deleted != (method == 'DELETE')) {
+      throw const FormatException('Message update mismatch');
+    }
+    return message;
+  }, data: data);
 
   @override
   Future<Result<void>> read(int id, int lastReadMessageId) => _call(

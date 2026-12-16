@@ -13,6 +13,61 @@ import 'chat_fakes.dart';
 
 void main() {
   test(
+    'clear handles duplicates, failure and a stale page without removing contacts',
+    () async {
+      final repository = ChatFake()..pendingClear = Completer();
+      final realtime = ChatRealtimeFake();
+      final inbox = ChatInboxCubit(repository, realtime)..bind('56');
+      await inbox.load();
+      await inbox.loadContacts();
+      final pending = inbox.clearConversation(1);
+      expect(await inbox.clearConversation(1), isFalse);
+      expect(repository.clearedIds, [1]);
+      repository.pendingClear!.complete(
+        const Result.failure(
+          AppFailure(code: AppErrorCode.server, message: 'failed'),
+        ),
+      );
+      expect(await pending, isFalse);
+      expect(inbox.state.conversations.single.id, 1);
+      repository.pendingClear = null;
+      repository.pendingList = Completer();
+      final oldPage = inbox.load();
+      expect(await inbox.clearConversation(1), isTrue);
+      repository.pendingList!.complete(
+        const Result.success(ChatPage([chatConversation], 0, 1)),
+      );
+      await oldPage;
+      expect(inbox.state.conversations, isEmpty);
+      expect(inbox.state.threads.single.contact?.counterpartId, 15);
+      expect(inbox.state.threads.single.conversation, isNull);
+      repository.pendingList = null;
+      repository.listedConversations = [chatConversation];
+      await inbox.load();
+      expect(inbox.state.conversations.single.id, 1);
+      await inbox.close();
+      await realtime.dispose();
+    },
+  );
+
+  test(
+    'a clear completed after switching accounts cannot remove a new account thread',
+    () async {
+      final repository = ChatFake()..pendingClear = Completer();
+      final realtime = ChatRealtimeFake();
+      final inbox = ChatInboxCubit(repository, realtime)..bind('56');
+      await inbox.load();
+      final clear = inbox.clearConversation(1);
+      inbox.bind('57');
+      await inbox.load();
+      repository.pendingClear!.complete(const Result.success(null));
+      expect(await clear, isFalse);
+      expect(inbox.state.conversations.single.id, 1);
+      await inbox.close();
+      await realtime.dispose();
+    },
+  );
+  test(
     'inbox preserves backend order rather than sorting names, IDs or timestamps',
     () {
       final state = ChatInboxState(

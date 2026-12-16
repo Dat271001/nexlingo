@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/notifications/application/fcm_service.dart';
@@ -40,6 +41,31 @@ void main() {
     await pumpEventQueue();
     expect(opened, hasLength(1));
   });
+  test(
+    'iOS drops peer chat pushes without disabling other notifications',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final chat = parsePushNotice({
+        'route': 'CHAT',
+        'conversationId': '41',
+        'senderId': '15',
+      }, fallbackId: 'peer');
+      gateway.initial = chat;
+      final seen = <PushNotice>[];
+      service.onTap = seen.add;
+      service.onForeground = seen.add;
+      service.onChatForeground = seen.add;
+      await service.start();
+      service.bindAccount('learner');
+      service.setNavigationReady(true);
+      gateway.messages.add(chat);
+      gateway.taps.add(chat);
+      gateway.messages.add(const PushNotice(id: 'lesson'));
+      await pumpEventQueue();
+      expect(seen.single.id, 'lesson');
+    },
+  );
   test(
     'cold CHAT waits for authentication and duplicate taps navigate once',
     () async {

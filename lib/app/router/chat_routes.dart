@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexlingo/core/config/platform_features.dart';
 import 'package:nexlingo/features/chat/domain/chat.dart';
 import 'package:nexlingo/features/chat/presentation/chat_inbox_cubit.dart';
 import 'package:nexlingo/features/chat/presentation/chat_pages.dart';
@@ -7,7 +8,10 @@ import 'package:nexlingo/features/chat/presentation/chat_scope.dart';
 import 'package:nexlingo/shared/widgets/focused_learning_surface.dart';
 import 'app_router.dart';
 
-List<RouteBase> chatRoutes() => [
+List<RouteBase> chatRoutes() =>
+    PlatformFeatures.userMessaging ? _messagingRoutes() : const [];
+
+List<RouteBase> _messagingRoutes() => [
   GoRoute(
     path: chatListPath,
     builder: (_, state) => ChatConnectionBoundary(

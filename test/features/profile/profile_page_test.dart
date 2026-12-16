@@ -17,6 +17,7 @@ import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_storage.dart';
 import 'package:nexlingo/core/navigation/app_external_links.dart';
+import 'package:nexlingo/core/preferences/ai_sharing_consent.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
@@ -61,6 +62,20 @@ const _longUser = AuthenticatedUser(
 void main() {
   setUpAll(() => loadNavigationCaptureFonts(force: true));
   tearDown(AppNotification.removeCurrent);
+  testWidgets(
+    'iOS settings allow granting and withdrawing AI sharing consent',
+    (tester) async {
+      await _pump(tester, withConsent: true);
+      await _tap(tester, 'profileSettings');
+      await _tap(tester, 'settingsAiSharing');
+      await _tap(tester, 'aiSharingAllow');
+      expect(find.text('Allowed on this device'), findsOneWidget);
+      await _tap(tester, 'settingsAiSharing');
+      await _tap(tester, 'aiSharingDecline');
+      expect(find.text('Not allowed on this device'), findsOneWidget);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+  );
   testWidgets(
     'personal information waits for the whole profile before revealing fields',
     (tester) async {
@@ -618,6 +633,39 @@ void main() {
     },
   );
 
+  testWidgets(
+    'iOS deletion offers Apple management without deleting the account',
+    (tester) async {
+      final opened = <Uri>[];
+      final (_, auth) = await _pump(
+        tester,
+        width: 320,
+        scale: 1.6,
+        locale: const Locale('vi'),
+        openExternalLink: (uri) async {
+          opened.add(uri);
+          return true;
+        },
+      );
+      await _tap(tester, 'profileDeleteAccount');
+      expect(find.textContaining('App Store'), findsOneWidget);
+      await _tap(tester, 'deleteAccountManageSubscriptions');
+      expect(
+        opened.single.toString(),
+        'https://apps.apple.com/account/subscriptions',
+      );
+      expect(auth.deleteAccountCallCount, 0);
+      expect(
+        find.byKey(const Key('deleteAccountConfirmButton')),
+        findsOneWidget,
+      );
+      await _tap(tester, 'deleteAccountCancelButton');
+      expect(auth.deleteAccountCallCount, 0);
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+  );
+
   for (final dark in [false, true]) {
     testWidgets('delete confirmation cancels and fits at 320/1.6 dark=$dark', (
       tester,
@@ -632,6 +680,10 @@ void main() {
         boundary: boundary,
       );
       await _tap(tester, 'profileDeleteAccount');
+      expect(
+        find.byKey(const Key('deleteAccountManageSubscriptions')),
+        findsNothing,
+      );
       expect(auth.deleteAccountCallCount, 0);
       _expectTextFits(tester);
       await captureNavigation(
@@ -1233,6 +1285,7 @@ Future<(SessionBloc, FakeAuthenticationRepository)> _pump(
   Locale locale = const Locale('en'),
   bool dark = false,
   AuthenticatedUser user = _user,
+  bool withConsent = false,
   ProfileRepository? repository,
   ProfileRepository? informationRepository,
   LearningProgressRepository? learningRepository,
@@ -1329,6 +1382,10 @@ Future<(SessionBloc, FakeAuthenticationRepository)> _pump(
   await tester.pumpWidget(
     MultiBlocProvider(
       providers: [
+        if (withConsent)
+          RepositoryProvider<AiSharingConsent>.value(
+            value: AiSharingConsent(preferences),
+          ),
         BlocProvider.value(value: session),
         BlocProvider.value(value: localeCubit),
         BlocProvider.value(value: themeCubit),

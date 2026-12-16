@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nexlingo/core/config/platform_features.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
@@ -102,6 +103,8 @@ final class ChatInboxCubit extends Cubit<ChatInboxState> {
   late final StreamSubscription<ChatEvent> _subscription;
   String? account;
   int _generation = 0;
+  int _listRevision = 0;
+  final _clearing = <int>{};
   bool _counting = false, _countAgain = false, _refreshAgain = false;
   Timer? _refreshTimer;
   Future<void>? _load;
@@ -134,6 +137,7 @@ final class ChatInboxCubit extends Cubit<ChatInboxState> {
     _connectionOwners.clear();
     realtime.setEnabled(false);
     account = accountId;
+    _clearing.clear();
     _load = null;
     _access = null;
     _counting = false;
@@ -143,7 +147,9 @@ final class ChatInboxCubit extends Cubit<ChatInboxState> {
     repository.clearSession();
     emit(const ChatInboxState());
     realtime.bind(accountId);
-    if (accountId != null) unawaited(refreshUnread());
+    if (accountId != null && PlatformFeatures.userMessaging) {
+      unawaited(refreshUnread());
+    }
   }
 
   bool _current(int generation) =>
@@ -311,6 +317,36 @@ final class ChatInboxCubit extends Cubit<ChatInboxState> {
     return result;
   }
 
+  Future<bool> clearConversation(int id) async {
+    final generation = _generation;
+    if (!_current(generation) ||
+        !state.conversations.any((c) => c.id == id) ||
+        !_clearing.add(id)) {
+      return false;
+    }
+    try {
+      final result = await repository.clearConversation(id);
+      if (!_current(generation) || result.isFailure) return false;
+      _listRevision++;
+      final removed = state.conversations.where((c) => c.id == id).firstOrNull;
+      emit(
+        state.copy(
+          conversations: List.unmodifiable(
+            state.conversations.where((c) => c.id != id),
+          ),
+          unread: (state.unread - (removed?.unreadCount ?? 0)).clamp(
+            0,
+            state.unread,
+          ),
+        ),
+      );
+      changed();
+      return true;
+    } finally {
+      if (_current(generation)) _clearing.remove(id);
+    }
+  }
+
   Future<void> load({bool more = false}) {
     if (_load != null) {
       if (!more) _refreshAgain = true;
@@ -331,6 +367,7 @@ final class ChatInboxCubit extends Cubit<ChatInboxState> {
   }
 
   Future<void> _loadPage(bool more, int generation) async {
+    final revision = _listRevision;
     final lastLoadedPage = more
         ? state.page + 1
         : state.page < 0
@@ -343,6 +380,11 @@ final class ChatInboxCubit extends Cubit<ChatInboxState> {
     while (true) {
       final result = await repository.conversations(page: next);
       if (!_current(generation)) return;
+      // A page started before DELETE may still include the cleared preview.
+      if (revision != _listRevision) {
+        emit(state.copy(loading: false, loadingMore: false));
+        return;
+      }
       if (result.isFailure) {
         emit(
           state.copy(
@@ -412,6 +454,8 @@ final class ChatInboxCubit extends Cubit<ChatInboxState> {
   }
 
   void changed() {
+    // Tutor shares the authenticated socket even when peer chat is disabled.
+    if (!PlatformFeatures.userMessaging) return;
     _refreshTimer?.cancel();
     _refreshTimer = Timer(const Duration(milliseconds: 180), () {
       if (account == null || isClosed) return;

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +14,10 @@ import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/app/seasonal_home_scope.dart';
 import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_state.dart';
+import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/core/network/backend_dio_qualifiers.dart';
+import 'package:nexlingo/core/network/interceptors/ios_learning_interceptor.dart';
+import 'package:nexlingo/core/preferences/ai_sharing_consent.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_state.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
@@ -27,16 +32,19 @@ import 'package:nexlingo/features/premium/presentation/billing_copy.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
+import 'package:nexlingo/shared/widgets/ai_sharing_dialog.dart';
 
 final class NexlingoApp extends StatefulWidget {
   const NexlingoApp({
     required this.config,
     required this.dependencies,
+    this.iosLearning,
     super.key,
   });
 
   final AppConfig config;
   final AppDependencies dependencies;
+  final IosLearningInterceptor? iosLearning;
 
   @override
   State<NexlingoApp> createState() => _NexlingoAppState();
@@ -55,10 +63,39 @@ final class _NexlingoAppState extends State<NexlingoApp> {
       oauthBrowser: widget.dependencies.oauthBrowser,
     );
     _router = createAppRouter(widget.dependencies);
+    if (widget.iosLearning case final policy?) {
+      final navigator = _router.routerDelegate.navigatorKey;
+      policy.ask = () async {
+        final context = navigator.currentContext;
+        if (context == null || !mounted) return null;
+        return showAiSharingDialog(context);
+      };
+      policy.onDenied = () {
+        if (navigator.currentContext case final context?) {
+          AppNotification.showWarning(message: context.l10n.aiSharingRequired);
+        }
+      };
+      policy.onSaveError = () {
+        if (navigator.currentContext case final context?) {
+          AppNotification.showError(message: context.l10n.aiSharingSaveError);
+        }
+      };
+      getIt<Dio>(
+        instanceName: BackendDioQualifiers.authenticatedBackendDio,
+      ).interceptors.add(policy);
+    }
   }
 
   @override
   void dispose() {
+    if (widget.iosLearning case final policy?) {
+      getIt<Dio>(
+        instanceName: BackendDioQualifiers.authenticatedBackendDio,
+      ).interceptors.remove(policy);
+      policy.ask = null;
+      policy.onDenied = null;
+      policy.onSaveError = null;
+    }
     _router.dispose();
     unawaited(widget.dependencies.oauthBrowser?.dispose());
     unawaited(_loginBloc.close());
@@ -129,6 +166,12 @@ final class _NexlingoAppState extends State<NexlingoApp> {
       ),
     );
     final repository = widget.dependencies.notificationRepository;
+    if (widget.iosLearning case final policy?) {
+      app = RepositoryProvider<AiSharingConsent>.value(
+        value: policy.consent,
+        child: app,
+      );
+    }
     if (widget.dependencies.billingCubit case final billing?) {
       app = BillingScope(
         session: widget.dependencies.sessionBloc,

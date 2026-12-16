@@ -19,6 +19,19 @@ import 'chat_fakes.dart';
 void main() {
   setUpAll(loadNavigationCaptureFonts);
   testWidgets(
+    'iOS omits peer chat routes and ignores chat links',
+    (tester) async {
+      expect(chatRoutes(), isEmpty);
+      final notice = parsePushNotice({
+        'route': 'CHAT',
+        'conversationId': '41',
+        'senderId': '15',
+      }, fallbackId: 'chat');
+      expect(notificationLocation(null, target: notice.target), isNull);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+  );
+  testWidgets(
     'conversation list local loading, unread and authorized GoRouter detail',
     (tester) async {
       final repository = ChatFake()
