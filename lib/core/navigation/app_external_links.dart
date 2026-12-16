@@ -9,6 +9,9 @@ abstract final class AppExternalLinks {
   static final privacy = Uri.parse('$_base/privacy-policy.html');
   static final terms = Uri.parse('$_base/terms-of-service.html');
   static final support = Uri.parse('$_base/support.html');
+  static final appleSubscriptions = Uri.parse(
+    'https://apps.apple.com/account/subscriptions',
+  );
 }
 
 Future<bool> openAppExternalLink(Uri uri) async {

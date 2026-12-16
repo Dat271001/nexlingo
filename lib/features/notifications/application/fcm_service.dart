@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:nexlingo/core/config/platform_features.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
 
 import '../domain/notification_repository.dart';
@@ -76,6 +77,7 @@ final class FcmService {
       );
       _subscriptions.add(
         _gateway.foreground.listen((notice) {
+          if (_hiddenChat(notice)) return;
           if (_account != null && _remember(_seenForeground, notice.id)) {
             if (notice.target?.route == NotificationRoute.chat) {
               onChatForeground?.call(notice);
@@ -222,8 +224,14 @@ final class FcmService {
     _flushTap();
   }
 
+  bool _hiddenChat(PushNotice notice) =>
+      !PlatformFeatures.userMessaging &&
+      notice.target?.route == NotificationRoute.chat;
+
   void _opened(PushNotice notice) {
-    if (_disposed || !_remember(_seenTaps, notice.id)) return;
+    if (_disposed || _hiddenChat(notice) || !_remember(_seenTaps, notice.id)) {
+      return;
+    }
     // Final destinations re-fetch the owned report/eligibility after login.
     // Preserve only those explicit intents; other unbound targets keep the
     // established inbox fallback. Account replacement still clears the intent.

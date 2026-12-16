@@ -206,6 +206,50 @@ class AppLocalizationsVi extends AppLocalizations {
   String get chatTitle => 'Tin nhắn';
 
   @override
+  String get aiSharingTitle => 'Chia sẻ dữ liệu với dịch vụ AI';
+
+  @override
+  String get aiSharingPrompt => 'Cho phép NexLingo chia sẻ dữ liệu với AI?';
+
+  @override
+  String get aiSharingDetails =>
+      'Tùy tính năng, NexLingo có thể gửi câu hỏi, nội dung tài liệu bạn chọn, bản ghi âm, bản chép lời và kết quả học tập đến OpenAI, Google Gemini hoặc Microsoft Azure để trả lời, luyện hội thoại và đánh giá phát âm.';
+
+  @override
+  String get aiSharingChoice =>
+      'Bạn có thể từ chối và vẫn dùng các tính năng khác. Lựa chọn áp dụng cho tài khoản này trên thiết bị này và có thể đổi trong Cài đặt.';
+
+  @override
+  String get aiSharingAllow => 'Cho phép';
+
+  @override
+  String get aiSharingDecline => 'Không cho phép';
+
+  @override
+  String get aiSharingOn => 'Đã cho phép trên thiết bị này';
+
+  @override
+  String get aiSharingOff => 'Chưa cho phép trên thiết bị này';
+
+  @override
+  String get aiSharingRequired =>
+      'Để dùng tính năng này, hãy bật chia sẻ dữ liệu với AI trong Cài đặt.';
+
+  @override
+  String get aiSharingSaveError => 'Chưa lưu được lựa chọn. Vui lòng thử lại.';
+
+  @override
+  String get chatClearConversation => 'Xóa đoạn chat';
+
+  @override
+  String chatClearPrompt(String name) {
+    return 'Xóa lịch sử trò chuyện với $name trên tài khoản của bạn? Người khác vẫn xem được tin cũ. Đoạn chat sẽ hiện lại khi có tin nhắn mới.';
+  }
+
+  @override
+  String get chatClearFailed => 'Chưa thể xóa đoạn chat. Vui lòng thử lại.';
+
+  @override
   String get chatMessageTeacher => 'Nhắn tin với giáo viên';
 
   @override
@@ -250,6 +294,39 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get chatSent => 'Đã gửi';
+
+  @override
+  String get chatEdit => 'Chỉnh sửa tin nhắn';
+
+  @override
+  String get chatEdited => 'Đã chỉnh sửa';
+
+  @override
+  String get chatEditInvalid => 'Nhập từ 1 đến 2.000 ký tự.';
+
+  @override
+  String get chatDelete => 'Xóa tin nhắn';
+
+  @override
+  String get chatDeletePrompt =>
+      'Tin nhắn và tệp đính kèm sẽ bị thu hồi với tất cả mọi người. Bạn không thể hoàn tác.';
+
+  @override
+  String get chatDeleted => 'Tin nhắn đã được thu hồi';
+
+  @override
+  String get chatReport => 'Báo cáo tin nhắn';
+
+  @override
+  String get chatReportPrompt =>
+      'NexLingo sẽ mở bản nháp email có mã cuộc trò chuyện và mã tin nhắn. Hãy mô tả lý do và nhấn Gửi trong ứng dụng email.';
+
+  @override
+  String get chatReportOpen => 'Soạn email';
+
+  @override
+  String get chatReportUnavailable =>
+      'Không mở được ứng dụng email. Bạn có thể gửi báo cáo đến địa chỉ bên dưới.';
 
   @override
   String get chatRead => 'Đã đọc';
@@ -2194,10 +2271,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get billingTestSubscription => 'Gói thử nghiệm Sandbox';
 
   @override
-  String get loginSetPasswordHint =>
-      'Đã có tài khoản nhưng chưa có mật khẩu? Chọn “Quên mật khẩu?” để đặt mật khẩu qua email.';
-
-  @override
   String get billingConfiguration =>
       'Chưa thể mở đăng ký gói. Vui lòng thử lại sau.';
 
@@ -2554,6 +2627,10 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get deleteAccountConfirmationMessage =>
       'Yêu cầu xóa tài khoản NexLingo sẽ được gửi để xử lý. Bạn sẽ được đăng xuất khi yêu cầu được tiếp nhận.';
+
+  @override
+  String get deleteAccountAppleSubscriptionWarning =>
+      'Nếu bạn đăng ký qua App Store, Apple vẫn có thể thu phí sau khi bạn xóa tài khoản. Hãy hủy gia hạn trước khi xóa để tránh bị tính phí tiếp.';
 
   @override
   String get deleteAccountFailed =>
@@ -2980,14 +3057,14 @@ class AppLocalizationsVi extends AppLocalizations {
   String get homeSuggestions => 'Gợi ý cho bạn';
 
   @override
-  String get homeBannerSpeakingTitle => 'Luyện giao tiếp AI';
+  String get homeBannerSpeakingTitle => 'Luyện nói mỗi ngày';
 
   @override
   String get homeBannerSpeakingBody =>
-      'Luyện nói tự nhiên, nhận phản hồi từ AI.';
+      'Tập giao tiếp qua các tình huống thực tế.';
 
   @override
-  String get homeBannerSpeakingLabel => 'AI SPEAKING';
+  String get homeBannerSpeakingLabel => 'SPEAKING';
 
   @override
   String get homeBannerPronunciationLabel => 'IPA';
@@ -3052,7 +3129,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get homeViewProgress => 'Xem tiến độ từ vựng';
 
   @override
-  String get speakingTitle => 'Luyện nói với AI';
+  String get speakingTitle => 'Luyện nói mỗi ngày';
 
   @override
   String get speakingTextInput => 'Nhập câu trả lời';
@@ -3968,7 +4045,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get profilePremiumHeadline => 'Nâng tầm trải nghiệm học cùng NexLingo';
 
   @override
-  String get profilePremiumSpeaking => 'Luyện nói với AI';
+  String get profilePremiumSpeaking => 'Luyện nói mỗi ngày';
 
   @override
   String get profilePremiumPronunciation => 'Đánh giá phát âm';
@@ -5965,7 +6042,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get practicePronunciationCardDescription => 'Phát âm chuẩn IPA.';
 
   @override
-  String get practiceSpeakingCardTitle => 'Luyện nói cùng AI';
+  String get practiceSpeakingCardTitle => 'Luyện nói mỗi ngày';
 
   @override
   String get practiceSpeakingCardDescription =>
@@ -6165,7 +6242,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get scenarioSearch => 'Tìm tình huống';
 
   @override
-  String get scenarioCreateTitle => 'Cá nhân hóa AI';
+  String get scenarioCreateTitle => 'Cá nhân hóa';
 
   @override
   String get scenarioDetail => 'Chi tiết tình huống';
@@ -6203,7 +6280,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get scenarioSituation => 'Bối cảnh hội thoại';
 
   @override
-  String get scenarioRole => 'Nhân vật AI';
+  String get scenarioRole => 'Nhân vật';
 
   @override
   String get scenarioBehavior => 'Phong cách giao tiếp của AI';
@@ -6456,7 +6533,7 @@ class AppLocalizationsVi extends AppLocalizations {
       'Điểm từ các phương pháp đánh giá khác nhau không thể so sánh trực tiếp.';
 
   @override
-  String get tutorTitle => 'NexLingo AI';
+  String get tutorTitle => 'Gia sư NexLingo';
 
   @override
   String get tutorMinimize => 'Thu nhỏ trò chuyện';
@@ -6511,7 +6588,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tutorPromptCompare => 'Giải thích sự khác nhau giữa say và tell.';
 
   @override
-  String get tutorComposer => 'Hỏi gia sư AI…';
+  String get tutorComposer => 'Hỏi gia sư ...';
 
   @override
   String get tutorSend => 'Gửi';

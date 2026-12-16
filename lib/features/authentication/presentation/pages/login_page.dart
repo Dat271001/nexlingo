@@ -208,12 +208,6 @@ final class _LoginCardState extends State<_LoginCard> {
                   ),
                   onChanged: (_) => _onCredentialEdited(context),
                 ),
-                if (!LoginBloc.googleEnabled &&
-                    widget.onForgotPasswordPressed != null)
-                  Text(
-                    l10n.loginSetPasswordHint,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
                 if (widget.onForgotPasswordPressed != null)
                   Align(
                     alignment: Alignment.centerRight,

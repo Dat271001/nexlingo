@@ -80,6 +80,7 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
   final String Function() _uuid;
   late final StreamSubscription<ChatEvent> _subscription;
   final _sending = <String>{};
+  final _changing = <int>{};
   final _uploads = <String, ChatUpload>{};
   int? _recoveryCursor;
   int? _restCursor;
@@ -107,7 +108,7 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
         emit(state.copy(loading: false, failure: conversation.failureOrNull));
         return;
       }
-      emit(state.copy(conversation: conversation.dataOrNull));
+      _applyConversation(conversation.dataOrNull!);
     }
     final result = await repository.messages(conversationId);
     if (!_current(generation)) return;
@@ -129,6 +130,21 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
     }
   }
 
+  void _applyConversation(ChatConversation conversation) {
+    final cutoff = conversation.clearedBeforeId;
+    if (cutoff < (state.conversation?.clearedBeforeId ?? 0)) return;
+    emit(
+      state.copy(
+        conversation: conversation,
+        messages: cutoff == 0
+            ? null
+            : List.unmodifiable(
+                state.messages.where((m) => m.id == null || m.id! > cutoff),
+              ),
+      ),
+    );
+  }
+
   Future<void> refresh() async {
     if (isClosed || !_sessionActive) return;
     if (_refreshing) {
@@ -142,7 +158,7 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
       final result = await repository.conversation(conversationId);
       if (!_current(generation)) return;
       if (result.isSuccess) {
-        emit(state.copy(conversation: result.dataOrNull));
+        _applyConversation(result.dataOrNull!);
       } else {
         if (_conversationUnavailable(result.failureOrNull!)) return;
         emit(state.copy(failure: result.failureOrNull));
@@ -236,7 +252,9 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
     final values = [...state.messages];
     var modified = false;
     for (final message in incoming) {
-      if (message.conversationId != conversationId || message.id == null) {
+      if (message.conversationId != conversationId ||
+          message.id == null ||
+          message.id! <= (state.conversation?.clearedBeforeId ?? 0)) {
         continue;
       }
       final matches = values
@@ -247,10 +265,22 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
                     m.clientMessageId == message.clientMessageId,
           )
           .toList();
+      // A late history page or send acknowledgement must not undo an edit or recall.
+      final current = matches.where((m) => m.id == message.id).firstOrNull;
+      if (current != null &&
+          (current.deleted ||
+              (!message.deleted &&
+                  current.editedAt != null &&
+                  (message.editedAt == null ||
+                      message.editedAt!.isBefore(current.editedAt!))))) {
+        continue;
+      }
       if (matches.isEmpty) {
         values.add(message);
         modified = true;
       } else if (matches.length > 1 ||
+          message.deleted ||
+          message.editedAt != current?.editedAt ||
           matches.single.id == null ||
           matches.single.delivery != ChatDelivery.sent ||
           matches.single.clientMessageId == null &&
@@ -275,6 +305,51 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
           : a.localOrder.compareTo(b.localOrder),
     );
     emit(state.copy(messages: List.unmodifiable(values), change: change));
+  }
+
+  Future<bool> editMessage(ChatMessage message, String content) =>
+      _changeMessage(message, content.trim());
+
+  Future<bool> recallMessage(ChatMessage message) =>
+      _changeMessage(message, null);
+
+  Future<bool> _changeMessage(ChatMessage message, String? text) async {
+    final generation = _generation;
+    final id = message.id;
+    if (!_current(generation) || id == null) return false;
+    final current = state.messages.where((m) => m.id == id).firstOrNull;
+    if (current == null ||
+        !current.actionable ||
+        !current.mine ||
+        current.senderId != userId ||
+        message.conversationId != conversationId) {
+      return false;
+    }
+    if (text != null) {
+      if (state.conversation?.canSend != true || !validChatEdit(text)) {
+        return false;
+      }
+      if (text == current.content) return true;
+    }
+    if (!_changing.add(id)) return false;
+    try {
+      final result = text == null
+          ? await repository.recallMessage(id)
+          : await repository.editMessage(id, text);
+      if (!_current(generation)) return false;
+      final updated = result.dataOrNull;
+      if (updated == null ||
+          updated.id != id ||
+          updated.senderId != userId ||
+          updated.conversationId != conversationId) {
+        return false;
+      }
+      _merge([updated], ChatChange.status);
+      onChanged();
+      return true;
+    } finally {
+      _changing.remove(id);
+    }
   }
 
   void _replace(String clientId, ChatMessage Function(ChatMessage) update) {
@@ -487,7 +562,13 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
     }
     if (!_sessionActive) return;
     if (event is ChatMessageEvent) {
-      _merge([event.message], ChatChange.newer);
+      if (event.updated &&
+          !state.loading &&
+          !state.messages.any((m) => m.id == event.message.id)) {
+        return;
+      }
+      final change = event.updated ? ChatChange.status : ChatChange.newer;
+      _merge([event.message], change);
     } else if (event is ChatReadEvent &&
         event.conversationId == conversationId &&
         event.userId == state.conversation?.counterpartId &&

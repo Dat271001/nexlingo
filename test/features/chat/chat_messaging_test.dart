@@ -11,6 +11,85 @@ import 'chat_fakes.dart';
 
 void main() {
   test(
+    'clearing on another device removes only earlier messages and ignores late events',
+    () async {
+      final repository = ChatFake()..history = [chatMessage(5), chatMessage(6)];
+      final realtime = ChatRealtimeFake();
+      final cubit = ChatDetailCubit(
+        repository,
+        realtime,
+        1,
+        56,
+        onChanged: () {},
+      );
+      await cubit.load();
+      repository.detail = const ChatConversation(
+        id: 1,
+        counterpartId: 15,
+        counterpartName: 'Teacher',
+        clearedBeforeId: 5,
+      );
+      realtime.controller.add(const ChatRefreshEvent(1));
+      await chatTick();
+      realtime.controller.add(ChatMessageEvent(chatMessage(5)));
+      realtime.controller.add(ChatMessageEvent(chatMessage(7)));
+      await chatTick();
+      expect(cubit.state.messages.map((m) => m.id), [6, 7]);
+      await cubit.close();
+      await realtime.dispose();
+    },
+  );
+  test(
+    'message changes respect ownership, order and terminal recall',
+    () async {
+      final own = chatMessage(2, mine: true, clientId: 'local');
+      final other = chatMessage(1);
+      final repository = ChatFake()..history = [other, own];
+      final realtime = ChatRealtimeFake();
+      final cubit = ChatDetailCubit(
+        repository,
+        realtime,
+        1,
+        56,
+        onChanged: () {},
+      );
+      await cubit.load();
+      expect(await cubit.editMessage(other, 'no'), isFalse);
+      expect(await cubit.recallMessage(other), isFalse);
+      expect(await cubit.editMessage(own, '   '), isFalse);
+      expect(repository.changes, isEmpty);
+      final first = cubit.editMessage(own, 'new');
+      expect(await cubit.editMessage(own, 'duplicate'), isFalse);
+      expect(await first, isTrue);
+      expect(cubit.state.messages.last.key, 'local');
+      realtime.controller.add(ChatMessageEvent(own));
+      await chatTick();
+      expect(cubit.state.messages.last.content, 'new');
+      final edited = cubit.state.messages.last;
+      expect(await cubit.recallMessage(edited), isTrue);
+      realtime.controller.add(ChatMessageEvent(edited, updated: true));
+      realtime.controller.add(
+        const ChatMessageEvent(
+          ChatMessage(
+            id: 1,
+            conversationId: 1,
+            senderId: 15,
+            mine: false,
+            deleted: true,
+          ),
+          updated: true,
+        ),
+      );
+      await chatTick();
+      expect(cubit.state.messages.map((m) => m.id), [1, 2]);
+      expect(cubit.state.messages.every((m) => m.deleted), isTrue);
+      expect(await cubit.editMessage(edited, 'late'), isFalse);
+      expect(repository.changes, [(2, 'new'), (2, null)]);
+      await cubit.close();
+      await realtime.dispose();
+    },
+  );
+  test(
     'known conversation header is immediate without another paginated metadata lookup',
     () async {
       final repository = ChatFake()..pendingHistory = Completer();

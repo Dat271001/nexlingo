@@ -88,6 +88,22 @@ class ChatFake implements ChatRepository {
         );
   }
 
+  final clearedIds = <int>[];
+  Completer<Result<void>>? pendingClear;
+  @override
+  Future<Result<void>> clearConversation(int id) async {
+    clearedIds.add(id);
+    final result =
+        await (pendingClear?.future ??
+            Future.value(const Result<void>.success(null)));
+    if (result.isSuccess) {
+      listedConversations = (listedConversations ?? [detail])
+          .where((c) => c.id != id)
+          .toList();
+    }
+    return result;
+  }
+
   @override
   Future<Result<ChatConversation>> conversation(int id) {
     conversationCalls++;
@@ -136,6 +152,39 @@ class ChatFake implements ChatRepository {
                   content: content,
                 ),
               ),
+        );
+  }
+
+  final changes = <(int, String?)>[];
+  Result<ChatMessage>? changeResult;
+  @override
+  Future<Result<ChatMessage>> editMessage(int messageId, String content) async {
+    changes.add((messageId, content));
+    return changeResult ??
+        Result.success(
+          ChatMessage(
+            id: messageId,
+            conversationId: 1,
+            senderId: 56,
+            mine: true,
+            content: content,
+            editedAt: DateTime(2026, 12, 16),
+          ),
+        );
+  }
+
+  @override
+  Future<Result<ChatMessage>> recallMessage(int messageId) async {
+    changes.add((messageId, null));
+    return changeResult ??
+        Result.success(
+          ChatMessage(
+            id: messageId,
+            conversationId: 1,
+            senderId: 56,
+            mine: true,
+            deleted: true,
+          ),
         );
   }
 

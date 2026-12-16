@@ -35,6 +35,63 @@ Map<String, dynamic> messageJson(int id) => {
 };
 void main() {
   test(
+    'clearing a conversation uses DELETE without a body and accepts null data',
+    () async {
+      final adapter = FakeDioAdapter(
+        responseData: (_) => {'success': true, 'data': null},
+      );
+      final repo = ChatRepositoryImpl(
+        Dio()..httpClientAdapter = adapter,
+        TokenManager(FakeTokenStorage()),
+      );
+      expect((await repo.clearConversation(12)).isSuccess, isTrue);
+      final request = adapter.requests.single;
+      expect(request.method, 'DELETE');
+      expect(request.path, '/api/v1/chat/conversations/12');
+      expect(request.data, isNull);
+      expect(request.extra['privatePayload'], isTrue);
+      expect(
+        ChatMapper.conversation({
+          ...conversationJson(12),
+          'myClearedBeforeId': 36,
+        }).clearedBeforeId,
+        36,
+      );
+    },
+  );
+  test('edit and recall send private PATCH and DELETE by message ID', () async {
+    final adapter = FakeDioAdapter(
+      responseData: (r) => {
+        'success': true,
+        'data': {
+          ...messageJson(9),
+          'editedAt': '2026-12-16T10:00:00',
+          'attachmentUrl': 'private',
+          'deleted': r.method == 'DELETE',
+        },
+      },
+    );
+    final repo = ChatRepositoryImpl(
+      Dio()..httpClientAdapter = adapter,
+      TokenManager(FakeTokenStorage()),
+    );
+    expect((await repo.editMessage(9, ' ')).isSuccess, isFalse);
+    final edit = (await repo.editMessage(9, '  updated  ')).dataOrNull!;
+    expect(edit.editedAt, DateTime(2026, 12, 16, 10));
+    expect(edit.attachmentUrl, 'private');
+    final recall = (await repo.recallMessage(9)).dataOrNull!;
+    expect(recall.deleted, isTrue);
+    expect(recall.content, isNull);
+    expect(recall.attachmentUrl, isNull);
+    expect(adapter.requests.map((r) => r.method), ['PATCH', 'DELETE']);
+    for (final request in adapter.requests) {
+      expect(request.path, '/api/v1/chat/messages/9');
+      expect(request.extra['privatePayload'], isTrue);
+    }
+    expect(adapter.requests.first.data, {'content': 'updated'});
+    expect(adapter.requests.last.data, isNull);
+  });
+  test(
     'OpenAPI 12 flat and nullable fields; guide-only names do not override REST',
     () {
       final contact = ChatMapper.contact({
@@ -71,7 +128,7 @@ void main() {
     },
   );
   test(
-    'contacts cached, list uses page/size, by-ID resolves authorized pages in server order',
+    'contacts cached, list uses page/size and a cleared conversation opens by ID',
     () async {
       final adapter = FakeDioAdapter(
         responseData: (request) => {
@@ -85,6 +142,8 @@ void main() {
                     'canChat': true,
                   },
                 ]
+              : request.path.endsWith('/12')
+              ? {...conversationJson(12), 'myClearedBeforeId': 9}
               : {
                   'currentPage': request.queryParameters['page'],
                   'pageSize': 20,
@@ -105,12 +164,21 @@ void main() {
       await repo.contacts();
       await repo.contacts();
       expect(adapter.requests.length, 1);
-      final result = await repo.conversation(1);
-      expect(result.dataOrNull!.id, 1);
+      expect((await repo.conversations()).dataOrNull!.items.single.id, 2);
+      expect(
+        (await repo.conversations(page: 1)).dataOrNull!.items.single.id,
+        1,
+      );
       expect(adapter.requests.skip(1).map((r) => r.queryParameters), [
         {'page': 0, 'size': 20},
         {'page': 1, 'size': 20},
       ]);
+      final result = await repo.conversation(12);
+      expect(result.dataOrNull!.id, 12);
+      expect(result.dataOrNull!.clearedBeforeId, 9);
+      expect(adapter.requests.last.method, 'GET');
+      expect(adapter.requests.last.path, '/api/v1/chat/conversations/12');
+      expect(adapter.requests.length, 4);
       expect(
         adapter.requests.every((r) => r.extra['privatePayload'] == true),
         isTrue,

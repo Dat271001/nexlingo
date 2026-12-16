@@ -452,6 +452,84 @@ abstract class AppLocalizations {
   /// **'Messages'**
   String get chatTitle;
 
+  /// No description provided for @aiSharingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Data sharing with AI services'**
+  String get aiSharingTitle;
+
+  /// No description provided for @aiSharingPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow NexLingo to share data with AI?'**
+  String get aiSharingPrompt;
+
+  /// No description provided for @aiSharingDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Depending on the feature, NexLingo may send questions, selected document content, voice recordings, transcripts and learning results to OpenAI, Google Gemini or Microsoft Azure to answer questions, practise conversations and assess pronunciation.'**
+  String get aiSharingDetails;
+
+  /// No description provided for @aiSharingChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'You can decline and still use other features. Your choice applies to this account on this device. You can change it in Settings.'**
+  String get aiSharingChoice;
+
+  /// No description provided for @aiSharingAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get aiSharingAllow;
+
+  /// No description provided for @aiSharingDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Don’t allow'**
+  String get aiSharingDecline;
+
+  /// No description provided for @aiSharingOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed on this device'**
+  String get aiSharingOn;
+
+  /// No description provided for @aiSharingOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Not allowed on this device'**
+  String get aiSharingOff;
+
+  /// No description provided for @aiSharingRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'To use this feature, enable data sharing with AI in Settings.'**
+  String get aiSharingRequired;
+
+  /// No description provided for @aiSharingSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save your choice. Please try again.'**
+  String get aiSharingSaveError;
+
+  /// No description provided for @chatClearConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete conversation'**
+  String get chatClearConversation;
+
+  /// No description provided for @chatClearPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your chat history with {name}? Others can still see past messages. The conversation will reappear when there’s a new message.'**
+  String chatClearPrompt(String name);
+
+  /// No description provided for @chatClearFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t delete the conversation. Please try again.'**
+  String get chatClearFailed;
+
   /// No description provided for @chatMessageTeacher.
   ///
   /// In en, this message translates to:
@@ -541,6 +619,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sent'**
   String get chatSent;
+
+  /// No description provided for @chatEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit message'**
+  String get chatEdit;
+
+  /// No description provided for @chatEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited'**
+  String get chatEdited;
+
+  /// No description provided for @chatEditInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter between 1 and 2,000 characters.'**
+  String get chatEditInvalid;
+
+  /// No description provided for @chatDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete message'**
+  String get chatDelete;
+
+  /// No description provided for @chatDeletePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'This will remove the message and any attachments for everyone. You can’t undo this.'**
+  String get chatDeletePrompt;
+
+  /// No description provided for @chatDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Message removed'**
+  String get chatDeleted;
+
+  /// No description provided for @chatReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report message'**
+  String get chatReport;
+
+  /// No description provided for @chatReportPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'NexLingo will open an email draft with the conversation and message IDs. Describe the issue and tap Send in your email app.'**
+  String get chatReportPrompt;
+
+  /// No description provided for @chatReportOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Compose email'**
+  String get chatReportOpen;
+
+  /// No description provided for @chatReportUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open your email app. You can send your report to the address below.'**
+  String get chatReportUnavailable;
 
   /// No description provided for @chatRead.
   ///
@@ -4028,12 +4166,6 @@ abstract class AppLocalizations {
   /// **'Sandbox test subscription'**
   String get billingTestSubscription;
 
-  /// No description provided for @loginSetPasswordHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Already have an account without a password? Use “Forgot password?” to set one by email.'**
-  String get loginSetPasswordHint;
-
   /// No description provided for @billingConfiguration.
   ///
   /// In en, this message translates to:
@@ -4627,6 +4759,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Submit a request to delete your NexLingo account. You will be signed out once the request is accepted.'**
   String get deleteAccountConfirmationMessage;
+
+  /// No description provided for @deleteAccountAppleSubscriptionWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'If you subscribed through the App Store, Apple will continue billing you after you delete your account. Cancel your subscription before deleting your account to avoid future charges.'**
+  String get deleteAccountAppleSubscriptionWarning;
 
   /// No description provided for @deleteAccountFailed.
   ///
@@ -5405,19 +5543,19 @@ abstract class AppLocalizations {
   /// No description provided for @homeBannerSpeakingTitle.
   ///
   /// In en, this message translates to:
-  /// **'Speak with AI'**
+  /// **'Daily speaking practice'**
   String get homeBannerSpeakingTitle;
 
   /// No description provided for @homeBannerSpeakingBody.
   ///
   /// In en, this message translates to:
-  /// **'Speak naturally with feedback from AI.'**
+  /// **'Practise everyday conversations.'**
   String get homeBannerSpeakingBody;
 
   /// No description provided for @homeBannerSpeakingLabel.
   ///
   /// In en, this message translates to:
-  /// **'AI SPEAKING'**
+  /// **'SPEAKING'**
   String get homeBannerSpeakingLabel;
 
   /// No description provided for @homeBannerPronunciationLabel.

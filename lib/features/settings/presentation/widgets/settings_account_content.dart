@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/navigation/app_external_links.dart';
+import 'package:nexlingo/core/preferences/ai_sharing_consent.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
@@ -11,6 +12,7 @@ import 'package:nexlingo/features/authentication/presentation/bloc/session/sessi
 import 'package:nexlingo/features/authentication/presentation/show_delete_account_confirmation.dart';
 import 'package:nexlingo/features/authentication/presentation/show_logout_confirmation.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
+import 'package:nexlingo/shared/widgets/ai_sharing_dialog.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 import 'settings_section.dart';
@@ -103,6 +105,8 @@ final class _AccountActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final theme = Theme.of(context);
+    final consent = context.read<AiSharingConsent?>();
+    final session = context.read<SessionBloc>().state;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -143,6 +147,38 @@ final class _AccountActions extends StatelessWidget {
           key: const Key('settingsSupportSection'),
           title: l.settingsSupportSection,
           children: [
+            if (consent != null && session is SessionAuthenticated)
+              ValueListenableBuilder<bool?>(
+                valueListenable: consent.listen(session.user.id),
+                builder: (context, allowed, _) {
+                  final account = session.user.id;
+                  return NexLingoNavigationRow(
+                    key: const Key('settingsAiSharing'),
+                    compact: true,
+                    iconColor: theme.colorScheme.primary,
+                    icon: Icons.privacy_tip_outlined,
+                    title: l.aiSharingTitle,
+                    subtitle: allowed == true ? l.aiSharingOn : l.aiSharingOff,
+                    onTap: deleting
+                        ? null
+                        : () async {
+                            try {
+                              await consent.request(
+                                account,
+                                () => showAiSharingDialog(context),
+                                fromSettings: true,
+                              );
+                            } on Object {
+                              if (context.mounted) {
+                                AppNotification.showError(
+                                  message: l.aiSharingSaveError,
+                                );
+                              }
+                            }
+                          },
+                  );
+                },
+              ),
             NexLingoNavigationRow(
               key: const Key('profileTerms'),
               compact: true,
@@ -196,7 +232,14 @@ final class _AccountActions extends StatelessWidget {
               title: l.deleteAccountButton,
               onTap: deleting
                   ? null
-                  : () => showDeleteAccountConfirmation(context),
+                  : () => showDeleteAccountConfirmation(
+                      context,
+                      onManageSubscriptions: onOpenLink == null
+                          ? null
+                          : () => onOpenLink!(
+                              AppExternalLinks.appleSubscriptions,
+                            ),
+                    ),
               trailing: deleting
                   ? SizedBox.square(
                       dimension: AppMetrics.iconSmall,

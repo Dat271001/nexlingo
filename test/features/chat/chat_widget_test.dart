@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
@@ -18,6 +19,97 @@ import 'chat_fakes.dart';
 
 void main() {
   setUpAll(loadNavigationCaptureFonts);
+  testWidgets(
+    'long press edits, confirms recall and offers email reporting only for received messages',
+    (tester) async {
+      final repository = ChatFake()
+        ..history = [chatMessage(1), chatMessage(2, mine: true)];
+      final realtime = ChatRealtimeFake();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ChatDetailPage(
+            repository: repository,
+            realtime: realtime,
+            conversationId: 1,
+            userId: 56,
+            onChanged: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Future<void> tap(Finder finder) async {
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> menu(String text) async {
+        await tester.longPress(find.text(text));
+        await tester.pumpAndSettle();
+      }
+
+      final confirm = find.byKey(const Key('chatActionConfirm'));
+      await menu('Message 2');
+      expect(find.text('Report message'), findsNothing);
+      await tap(find.text('Edit message'));
+      final input = find.byKey(const Key('chatEditInput'));
+      await tester.enterText(input, '  ');
+      await tap(confirm);
+      expect(repository.changes, isEmpty);
+      await tester.enterText(input, 'Corrected');
+      repository.changeResult = const Result.failure(
+        AppFailure(code: AppErrorCode.server, message: 'test'),
+      );
+      await tap(confirm);
+      expect(find.text('Corrected'), findsOneWidget);
+      expect(find.text('Message 2'), findsOneWidget);
+      repository.changeResult = null;
+      await tap(confirm);
+      expect(find.text('Edited'), findsOneWidget);
+      await menu('Corrected');
+      await tap(find.text('Delete message'));
+      await tap(find.text('Cancel'));
+      expect(repository.changes, hasLength(2));
+      await menu('Corrected');
+      await tap(find.text('Delete message'));
+      await tap(confirm);
+      expect(find.text('Message removed'), findsOneWidget);
+      expect(find.text('Corrected'), findsNothing);
+      await menu('Message removed');
+      expect(find.text('Edit message'), findsNothing);
+      await menu('Message 1');
+      expect(find.text('Delete message'), findsNothing);
+      await tap(find.text('Report message'));
+      expect(find.text('Compose email'), findsOneWidget);
+      const channel = MethodChannel('plugins.flutter.io/url_launcher');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      final drafts = <Uri>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        final args = call.arguments as Map<Object?, Object?>;
+        drafts.add(Uri.parse(args['url']! as String));
+        return drafts.length > 1;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      await tap(confirm);
+      expect(
+        find.textContaining('Couldn’t open your email app'),
+        findsOneWidget,
+      );
+      expect(drafts.single.scheme, 'mailto');
+      expect(drafts.single.queryParameters['subject'], contains('#1/1'));
+      expect(drafts.single.queryParameters.containsKey('body'), isFalse);
+      expect(drafts.single.toString(), isNot(contains('Message%201')));
+      await tap(confirm);
+      expect(drafts, hasLength(2));
+      expect(find.text('Compose email'), findsNothing);
+      expect(repository.sentIds, isEmpty);
+      expect(repository.changes.last, (2, null));
+      await tester.pumpWidget(const SizedBox());
+      await realtime.dispose();
+    },
+  );
   testWidgets(
     'failed initial history shows retry, not a false empty conversation',
     (tester) async {

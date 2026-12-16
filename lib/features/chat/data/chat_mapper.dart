@@ -48,6 +48,7 @@ abstract final class ChatMapper {
       lastMessageId: optionalId(j['lastMessageId']),
       lastMessageContent: text(j['lastMessageContent']),
       lastMessageAt: date(j['lastMessageAt']),
+      clearedBeforeId: integer(j['myClearedBeforeId'] ?? 0),
       unreadCount: integer(j['unreadCount'] ?? 0),
       canSend: j['canSend'] == true,
     );
@@ -71,6 +72,7 @@ abstract final class ChatMapper {
 
   static ChatMessage message(Object? v, {int? realtimeUserId}) {
     final j = object(v);
+    final deleted = j['deleted'] == true;
     final sender = realtimeUserId == null
         ? integer(j['senderId'], min: 1)
         : realtimeId(j['senderId']);
@@ -87,8 +89,11 @@ abstract final class ChatMapper {
           text(j['senderAvatar']) ??
           (realtimeUserId == null ? null : text(j['senderAvatarUrl'])),
       clientMessageId: text(j['clientMessageId']),
-      content: text(j['content']),
-      attachmentUrl: text(j['attachmentUrl']),
+      deleted: deleted,
+      isSystem: j['kind'] == 'SYSTEM',
+      editedAt: date(j['editedAt']),
+      content: deleted ? null : text(j['content']),
+      attachmentUrl: deleted ? null : text(j['attachmentUrl']),
       createdAt: date(j['createdAt']),
       mine: realtimeUserId == null
           ? j['mine'] == true
