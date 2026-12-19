@@ -789,7 +789,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get finalAssessmentTitle => 'Đánh giá cuối lộ trình';
 
   @override
-  String get finalAssessmentJourney => 'Hành trình tiến bộ';
+  String get finalAssessmentJourney => 'Báo cáo lộ trình';
 
   @override
   String get finalAssessmentMilestone => 'Bạn đã hoàn thành lộ trình!';
@@ -815,14 +815,39 @@ class AppLocalizationsVi extends AppLocalizations {
   String get finalAssessmentResults => 'Xem kết quả tiến bộ';
 
   @override
-  String get finalAssessmentPending => 'Đang phân tích kết quả của bạn';
+  String get finalAssessmentPending => 'Đang tạo báo cáo lộ trình';
 
   @override
   String get finalAssessmentPendingBody =>
-      'Báo cáo đang được chuẩn bị. Bạn có thể quay lại sau hoặc làm mới trạng thái.';
+      'Báo cáo sẽ tự hiển thị khi sẵn sàng.';
 
   @override
-  String get finalAssessmentGenerate => 'Tạo lộ trình tiếp theo';
+  String get finalAssessmentWaitLonger =>
+      'Báo cáo vẫn đang được xử lý. Bạn có thể làm mới hoặc quay lại sau.';
+
+  @override
+  String get finalAssessmentGenerate => 'Tạo lộ trình mới';
+
+  @override
+  String get finalReportWeeks => 'Số tuần';
+
+  @override
+  String get finalReportDays => 'Ngày học';
+
+  @override
+  String get finalReportMinutes => 'Phút học';
+
+  @override
+  String get finalReportActivities => 'Hoạt động';
+
+  @override
+  String get finalReportDetails => 'Chi tiết kỹ năng';
+
+  @override
+  String get finalReportTarget => 'Mục tiêu';
+
+  @override
+  String get finalReportPractice => 'Điểm luyện tập';
 
   @override
   String get finalAssessmentGenerating => 'Đang chuẩn bị lộ trình tiếp theo';

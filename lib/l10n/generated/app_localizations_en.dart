@@ -788,7 +788,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get finalAssessmentTitle => 'End-of-roadmap assessment';
 
   @override
-  String get finalAssessmentJourney => 'Your progress journey';
+  String get finalAssessmentJourney => 'Roadmap report';
 
   @override
   String get finalAssessmentMilestone => 'You completed your roadmap!';
@@ -814,14 +814,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get finalAssessmentResults => 'View progress results';
 
   @override
-  String get finalAssessmentPending => 'Analyzing your results';
+  String get finalAssessmentPending => 'Preparing your roadmap report';
 
   @override
   String get finalAssessmentPendingBody =>
-      'Your report is being prepared. You can return later or refresh its status.';
+      'Your report will appear here when it’s ready.';
 
   @override
-  String get finalAssessmentGenerate => 'Create next roadmap';
+  String get finalAssessmentWaitLonger =>
+      'Your report is still being prepared. Refresh the status or come back later.';
+
+  @override
+  String get finalAssessmentGenerate => 'Create a new roadmap';
+
+  @override
+  String get finalReportWeeks => 'Weeks';
+
+  @override
+  String get finalReportDays => 'Study days';
+
+  @override
+  String get finalReportMinutes => 'Study minutes';
+
+  @override
+  String get finalReportActivities => 'Activities';
+
+  @override
+  String get finalReportDetails => 'Skill details';
+
+  @override
+  String get finalReportTarget => 'Target';
+
+  @override
+  String get finalReportPractice => 'Practice score';
 
   @override
   String get finalAssessmentGenerating => 'Preparing your next roadmap';

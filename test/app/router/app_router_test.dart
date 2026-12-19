@@ -37,6 +37,8 @@ import 'package:nexlingo/features/adaptive_learning/domain/repositories/adaptive
 import 'package:nexlingo/features/adaptive_learning/presentation/adaptive_learning_scope.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/pages/today_plan_page.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/widgets/today_plan_cards.dart';
+import 'package:nexlingo/features/ai_tutor/domain/tutor.dart';
+import 'package:nexlingo/features/ai_tutor/presentation/pages/tutor_workspace.dart';
 import 'package:nexlingo/features/app_onboarding/presentation/app_onboarding_page.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
@@ -101,6 +103,9 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_record
 import 'package:nexlingo/features/pronunciation/domain/repositories/permission_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
 import 'package:nexlingo/features/roadmap/presentation/roadmap_page.dart';
+import 'package:nexlingo/features/skill_practice/data/skill_exercise_mapper.dart';
+import 'package:nexlingo/features/skill_practice/domain/skill_exercise_repository.dart';
+import 'package:nexlingo/features/skill_practice/presentation/exercise_presentation.dart';
 import 'package:nexlingo/features/speaking/data/storage/speaking_recovery_storage.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/custom_scenario_repository.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/speaking_repository.dart';
@@ -128,11 +133,14 @@ import 'package:nexlingo/shared/widgets/nexlingo_selection_option.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/adaptive_learning/adaptive_fixtures.dart';
+import '../../features/ai_tutor/tutor_fakes.dart';
 import '../../features/chat/chat_fakes.dart';
 import '../../features/classroom/classroom_fixtures.dart';
 import '../../features/final_assessment/final_assessment_fixtures.dart';
 import '../../features/notifications/notification_fakes.dart';
 import '../../features/progress/progress_fixtures.dart';
+import '../../features/skill_practice/fixtures.dart'
+    show ExerciseFake, resultJson;
 import '../../features/speaking/custom_scenario_fakes.dart';
 import '../../features/speaking/speaking_fakes.dart';
 import '../../features/vocabulary/helpers/game_feedback_fake.dart';
@@ -177,6 +185,72 @@ void main() {
       expect((players, recorders), (1, 1));
     },
   );
+  testWidgets('exercise question opens Tutor and Back keeps the result', (
+    tester,
+  ) async {
+    final exercises = ExerciseFake()
+      ..completed = SkillExerciseMapper.result(
+        resultJson()..['skill'] = 'GRAMMAR',
+      );
+    final realtime = FakeTutorRealtime();
+    addTearDown(realtime.close);
+    getIt.pushNewScope(
+      init: (scope) {
+        scope.registerSingleton<SkillExerciseRepository>(exercises);
+        scope.registerSingleton<TutorRepository>(FakeTutorRepository());
+        scope.registerSingleton<TutorRealtime>(realtime);
+      },
+    );
+    addTearDown(getIt.popScope);
+    final deps = await _createDependencies();
+    addTearDown(() => _closeDependencies(deps));
+    deps.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    await tester.pump();
+    await tester.pump();
+    final router = createAppRouter(deps);
+    addTearDown(router.dispose);
+    router.go(AppRoutes.practice);
+    await tester.pumpWidget(_RouterTestApp(dependencies: deps, router: router));
+    await tester.pumpAndSettle();
+    final result = exercises.completed;
+    final location = ExerciseLocations.result(result.attemptId);
+    unawaited(router.push<void>(location));
+    await tester.pumpAndSettle();
+    final selected = result.items.last.item.id;
+    final question = find.byKey(ValueKey('result-question-$selected'));
+    await tester.ensureVisible(question);
+    await tester.tap(question);
+    await tester.pumpAndSettle();
+    final ask = find.byKey(const Key('askTutorAboutQuestion'));
+    await tester.ensureVisible(ask);
+    await tester.tap(ask);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final tutor = tester.widget<TutorWorkspace>(find.byType(TutorWorkspace));
+    expect(tutor.questionContext?.itemId, selected);
+    expect(tutor.questionContext?.attemptId, result.attemptId);
+    expect(find.byKey(const Key('tutorComposer')), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, location);
+    expect(ask, findsOneWidget);
+    await tester.tap(ask);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TutorWorkspace>(find.byType(TutorWorkspace))
+          .questionContext
+          ?.itemId,
+      selected,
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, location);
+    expect(exercises.resultReads, 1);
+  });
+
   for (final material in [false, true]) {
     testWidgets(
       'classroom notification material=$material opens directly and Back returns to inbox',

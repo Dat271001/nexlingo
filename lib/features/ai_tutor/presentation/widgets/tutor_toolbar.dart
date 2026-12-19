@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'tutor_appearance.dart';
 
@@ -14,7 +12,7 @@ class TutorToolbar extends StatelessWidget implements PreferredSizeWidget {
     final l = context.l10n;
     return tutorAppBar(
       context,
-      leading: BackButton(onPressed: () => context.go(AppRoutes.home)),
+      leading: const BackButton(),
       title: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
