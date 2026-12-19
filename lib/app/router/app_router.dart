@@ -168,7 +168,6 @@ GoRouter createAppRouter(AppDependencies dependencies) {
         _redirect(dependencies.sessionBloc.state, state.uri.path),
     errorBuilder: (context, state) => const NotFoundPage(),
     routes: <RouteBase>[
-      ...exerciseRoutes(),
       GoRoute(
         path: AppRoutes.league,
         builder: (context, state) {
@@ -505,6 +504,9 @@ GoRouter createAppRouter(AppDependencies dependencies) {
             routes: <RouteBase>[
               ...classroomRoutes(),
               ...chatRoutes(),
+              // Results push Tutor and Tutor can link back to exercises.
+              // Keep both inside this shell to avoid pushing a second shell.
+              ...exerciseRoutes(),
               GoRoute(
                 path: AppRoutes.practice,
                 builder: (context, state) => const PracticePage(),

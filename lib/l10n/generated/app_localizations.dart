@@ -1499,7 +1499,7 @@ abstract class AppLocalizations {
   /// No description provided for @finalAssessmentJourney.
   ///
   /// In en, this message translates to:
-  /// **'Your progress journey'**
+  /// **'Roadmap report'**
   String get finalAssessmentJourney;
 
   /// No description provided for @finalAssessmentMilestone.
@@ -1547,20 +1547,68 @@ abstract class AppLocalizations {
   /// No description provided for @finalAssessmentPending.
   ///
   /// In en, this message translates to:
-  /// **'Analyzing your results'**
+  /// **'Preparing your roadmap report'**
   String get finalAssessmentPending;
 
   /// No description provided for @finalAssessmentPendingBody.
   ///
   /// In en, this message translates to:
-  /// **'Your report is being prepared. You can return later or refresh its status.'**
+  /// **'Your report will appear here when it’s ready.'**
   String get finalAssessmentPendingBody;
+
+  /// No description provided for @finalAssessmentWaitLonger.
+  ///
+  /// In en, this message translates to:
+  /// **'Your report is still being prepared. Refresh the status or come back later.'**
+  String get finalAssessmentWaitLonger;
 
   /// No description provided for @finalAssessmentGenerate.
   ///
   /// In en, this message translates to:
-  /// **'Create next roadmap'**
+  /// **'Create a new roadmap'**
   String get finalAssessmentGenerate;
+
+  /// No description provided for @finalReportWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'Weeks'**
+  String get finalReportWeeks;
+
+  /// No description provided for @finalReportDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Study days'**
+  String get finalReportDays;
+
+  /// No description provided for @finalReportMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Study minutes'**
+  String get finalReportMinutes;
+
+  /// No description provided for @finalReportActivities.
+  ///
+  /// In en, this message translates to:
+  /// **'Activities'**
+  String get finalReportActivities;
+
+  /// No description provided for @finalReportDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Skill details'**
+  String get finalReportDetails;
+
+  /// No description provided for @finalReportTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get finalReportTarget;
+
+  /// No description provided for @finalReportPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice score'**
+  String get finalReportPractice;
 
   /// No description provided for @finalAssessmentGenerating.
   ///
