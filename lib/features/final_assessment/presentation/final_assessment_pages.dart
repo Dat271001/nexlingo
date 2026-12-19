@@ -23,6 +23,7 @@ import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_loader.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 void _leave(BuildContext context) {
   if (context.canPop()) {
@@ -166,8 +167,11 @@ final class _FinalAssessmentSessionPageState
       expectedVersion: _session.roadmapVersion,
     );
     if (!mounted || _cubit.isClosed) return;
-    setState(() => _completing = false);
-    if (reportId != null) context.replace(finalReportPath(reportId));
+    if (reportId != null) {
+      context.replace(finalReportPath(reportId));
+    } else {
+      setState(() => _completing = false);
+    }
   }
 
   Future<void> _sync() async {
@@ -188,6 +192,14 @@ final class _FinalAssessmentSessionPageState
       body: SafeArea(
         child: _AssessmentConsumer(
           builder: (context, state) {
+            if (_completing) {
+              return const Center(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.all(AppSpacing.space5),
+                  child: _ReportPending(),
+                ),
+              );
+            }
             if (_completedSession != null) {
               return Center(
                 child: SingleChildScrollView(
@@ -206,20 +218,17 @@ final class _FinalAssessmentSessionPageState
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       const SizedBox(height: AppSpacing.space4),
-                      if (!_completing && _completionRequested)
+                      if (_completionRequested)
                         Text(l.finalAssessmentCompletionUncertain),
                       const SizedBox(height: AppSpacing.space4),
                       NexLingoPrimaryButton(
                         label: _completionRequested
                             ? l.finalAssessmentRefresh
                             : l.finalAssessmentComplete,
-                        loading: _completing,
-                        onPressed: _completing
-                            ? null
-                            : () => _complete(_completedSession!),
+                        onPressed: () => _complete(_completedSession!),
                       ),
                       TextButton(
-                        onPressed: _completing ? null : () => _leave(context),
+                        onPressed: () => _leave(context),
                         child: Text(l.finalAssessmentLater),
                       ),
                     ],
@@ -267,6 +276,7 @@ final class _FinalAssessmentReportPageState
   Timer? _timer;
   late final FinalAssessmentCubit _cubit;
   bool _foreground = true;
+  static const _pollLimit = 30;
   int _polls = 0;
   @override
   void initState() {
@@ -290,12 +300,22 @@ final class _FinalAssessmentReportPageState
     if (_foreground) _schedule(_cubit.state);
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _schedule(_cubit.state);
+  }
+
   void _schedule(FinalAssessmentState state) {
     _timer?.cancel();
     if (!_foreground ||
         !mounted ||
-        state.phase != FinalAssessmentPhase.roadmapGenerating ||
-        _polls >= 30) {
+        state.busy ||
+        state.report?.id != widget.id ||
+        (state.phase != FinalAssessmentPhase.roadmapGenerating &&
+            state.phase != FinalAssessmentPhase.reportPending) ||
+        _polls >= _pollLimit ||
+        !(ModalRoute.isCurrentOf(context) ?? false)) {
       return;
     }
     final delay = state.retryAfterMs;
@@ -312,7 +332,11 @@ final class _FinalAssessmentReportPageState
           return;
         }
         _polls++;
-        await _cubit.checkGeneration();
+        if (state.phase == FinalAssessmentPhase.reportPending) {
+          await _cubit.loadReport(widget.id);
+        } else {
+          await _cubit.checkGeneration();
+        }
         if (mounted) _schedule(_cubit.state);
       },
     );
@@ -327,201 +351,368 @@ final class _FinalAssessmentReportPageState
     if (mounted) context.go('${AppRoutes.roadmap}?version=$version');
   }
 
+  Future<void> _reload() async {
+    _polls = 0;
+    await _cubit.loadReport(widget.id);
+  }
+
+  Future<void> _generate([NextRoadmapOptions? options]) {
+    _polls = 0;
+    return _cubit.generateRoadmap(options: options);
+  }
+
+  Future<void> _adjust(FinalReport report) async {
+    final options = await showDialog<NextRoadmapOptions>(
+      context: context,
+      builder: (_) => NextRoadmapOptionsDialog(achievedCefr: report.cefrAfter),
+    );
+    if (mounted &&
+        options != null &&
+        !_cubit.isClosed &&
+        _cubit.state.report?.id == report.id) {
+      await _generate(options);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _AssessmentConsumer(
+    onState: _schedule,
+    builder: (context, state) {
+      final l = context.l10n;
+      final report = state.report?.id == widget.id ? state.report : null;
+      final completion = state.completion?.assessmentId == widget.id
+          ? state.completion
+          : null;
+      final ready = report != null && report.ready;
+      final access = state.eligibility;
+      final canCreate =
+          ready &&
+          !state.busy &&
+          state.phase == FinalAssessmentPhase.reportReady &&
+          report.nextRoadmapVersion == null &&
+          access != null &&
+          access.activeSessionId == null &&
+          access.roadmapVersion != null &&
+          access.roadmapVersion == report.roadmapVersion &&
+          (access.latestReportId == null || access.latestReportId == report.id);
+      final generating =
+          ready && state.phase == FinalAssessmentPhase.roadmapGenerating;
+      final canOpen =
+          ready && state.phase == FinalAssessmentPhase.nextRoadmapReady;
+      final failed = !state.busy && state.phase == FinalAssessmentPhase.error;
+      final timedOut =
+          _polls >= _pollLimit && (report?.pending == true || generating);
+      return _AssessmentScaffold(
+        title: l.finalAssessmentJourney,
+        onRefresh: _reload,
+        footer: NexLingoPrimaryButton(
+          buttonKey: const Key('finalRoadmapAction'),
+          label: canOpen
+              ? l.finalAssessmentOpenRoadmap
+              : generating
+              ? l.finalAssessmentGenerating
+              : l.finalAssessmentGenerate,
+          loading: generating && !timedOut,
+          onPressed: canOpen && !state.busy
+              ? _openRoadmap
+              : canCreate
+              ? _generate
+              : null,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (failed || timedOut) ...[
+              Text(
+                failed
+                    ? l.finalAssessmentError
+                    : generating
+                    ? l.finalAssessmentGenerating
+                    : l.finalAssessmentWaitLonger,
+                textAlign: TextAlign.center,
+              ),
+              TextButton.icon(
+                onPressed: state.busy ? null : _reload,
+                icon: const Icon(Icons.refresh_rounded),
+                label: Text(l.finalAssessmentRefresh),
+              ),
+            ],
+            if (ready) ...[
+              _ReportContent(report: report, completion: completion),
+              if (canCreate)
+                TextButton.icon(
+                  key: const Key('nextRoadmapAdjust'),
+                  onPressed: () => _adjust(report),
+                  icon: const Icon(Icons.tune_rounded),
+                  label: Text(l.finalAssessmentAdjust),
+                ),
+            ] else if (!failed && !timedOut)
+              const _ReportPending(),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+final class _ReportPending extends StatelessWidget {
+  const _ReportPending();
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return _AssessmentScaffold(
-      title: l.finalAssessmentJourney,
-      onRefresh: () async {
-        _polls = 0;
-        await _cubit.loadReport(widget.id);
-      },
-      child: _AssessmentConsumer(
-        onState: _schedule,
-        builder: (context, state) {
-          final report = state.report?.id == widget.id ? state.report : null;
-          final completion = state.completion?.assessmentId == widget.id
-              ? state.completion
-              : null;
-          final cefrAfter = report?.cefrAfter ?? completion?.overallCefr;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (report == null && state.busy) const AppLoadingIndicator(),
-              if (report != null) ...[
-                Text(
-                  l.finalAssessmentJourney,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: AppSpacing.space5),
-                if (report.skipped) Text(l.finalAssessmentSkipped),
-                if (report.placementSkipped)
-                  Text(l.finalAssessmentPlacementSkipped),
-                if (!report.skipped &&
-                    (report.cefrBefore != null || cefrAfter != null))
-                  Wrap(
-                    spacing: AppSpacing.space6,
-                    runSpacing: AppSpacing.space3,
-                    children: [
-                      if (!report.placementSkipped && report.cefrBefore != null)
-                        _Cefr(
-                          label: l.finalAssessmentBefore,
-                          value: report.cefrBefore!,
-                        ),
-                      if (cefrAfter != null)
-                        _Cefr(label: l.finalAssessmentAfter, value: cefrAfter),
-                    ],
-                  ),
-                const SizedBox(height: AppSpacing.space5),
-                if (report.pending) ...[
-                  Center(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.primaryContainer.withValues(alpha: .4),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.space6),
-                        child: Icon(
-                          Icons.assessment_outlined,
-                          size: 48,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.space4),
-                  Text(
-                    l.finalAssessmentPending,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: AppSpacing.space2),
-                  Text(
-                    l.finalAssessmentPendingBody,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: AppSpacing.space4),
-                  SizedBox(
-                    height: 24,
-                    child: state.busy
-                        ? NexLingoLoader(
-                            size: 24,
-                            showBrand: false,
-                            semanticLabel: l.finalAssessmentPending,
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                ],
-                _ReportSection(
-                  title: l.finalAssessmentSkills,
-                  content: report.skills,
-                  chart: report.ready
-                      ? _FinalSkillChart(
-                          scores: _finalSkillScores(report.skills),
-                        )
-                      : null,
-                ),
-                if (!report.skipped &&
-                    report.skills == null &&
-                    completion != null)
-                  _CompletionSkills(completion: completion),
-                if (!report.skipped &&
-                    completion?.assessmentModel == 'BAYES_1PL_V1')
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.space4),
-                    child: Text(
-                      l.assessmentEstimateDisclaimer,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
-                _ReportSection(
-                  title: l.finalAssessmentOverview,
-                  content: report.overview,
-                ),
-                _ReportSection(
-                  title: l.finalAssessmentStrengths,
-                  content: report.strengths,
-                ),
-                _ReportSection(
-                  title: l.finalAssessmentWeaknesses,
-                  content: report.weaknesses,
-                ),
-                if (report.ready) ...[
-                  _ReportSection(
-                    title: l.finalAssessmentFeedback,
-                    content: report.feedback,
-                  ),
-                  _ReportSection(
-                    title: l.finalAssessmentFocus,
-                    content: report.recommendation,
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.space4),
-                if (state.phase == FinalAssessmentPhase.nextRoadmapReady)
-                  NexLingoPrimaryButton(
-                    label: l.finalAssessmentOpenRoadmap,
-                    onPressed: _openRoadmap,
-                  )
-                else if (state.phase == FinalAssessmentPhase.roadmapGenerating)
-                  Text(
-                    l.finalAssessmentGenerating,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  )
-                else if (report.ready &&
-                    report.nextRoadmapVersion == null &&
-                    state.phase == FinalAssessmentPhase.reportReady) ...[
-                  NexLingoPrimaryButton(
-                    label: l.finalAssessmentGenerate,
-                    loading: state.busy,
-                    onPressed: state.busy
-                        ? null
-                        : () => _cubit.generateRoadmap(),
-                  ),
-                  TextButton(
-                    key: const Key('nextRoadmapAdjust'),
-                    onPressed: state.busy
-                        ? null
-                        : () async {
-                            final options =
-                                await showDialog<NextRoadmapOptions>(
-                                  context: context,
-                                  builder: (_) => NextRoadmapOptionsDialog(
-                                    achievedCefr: report.cefrAfter,
-                                  ),
-                                );
-                            if (mounted &&
-                                options != null &&
-                                !_cubit.isClosed) {
-                              await _cubit.generateRoadmap(options: options);
-                            }
-                          },
-                    child: Text(l.finalAssessmentAdjust),
-                  ),
-                ],
-              ],
-            ],
-          );
-        },
+    final theme = Theme.of(context);
+    return Semantics(
+      liveRegion: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const NexLingoLoader(),
+          const SizedBox(height: AppSpacing.space5),
+          Text(
+            l.finalAssessmentPending,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleLarge,
+          ),
+          const SizedBox(height: AppSpacing.space2),
+          Text(
+            l.finalAssessmentPendingBody,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
+final class _ReportContent extends StatelessWidget {
+  const _ReportContent({required this.report, required this.completion});
+  final FinalReport report;
+  final FinalAssessmentCompletion? completion;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final before = report.placementSkipped ? null : report.cefrBefore;
+    final after = report.cefrAfter ?? completion?.overallCefr;
+    final feedback = report.feedback;
+    final overview = report.overview;
+    final focus = report.recommendation;
+    final scores = _finalSkillScores(report.skills);
+    final metrics = <String, Object?>{
+      if (overview is Map) ...{
+        l.finalReportWeeks: overview['weeks'],
+        l.finalReportDays: overview['activeDays'],
+        l.finalReportMinutes: overview['studyMinutes'],
+        l.finalReportActivities: overview['activities'],
+      },
+    }..removeWhere((_, value) => value is! num);
+    List<String> insights(String field, List<String> fallback) {
+      final entries = feedback is Map ? feedback[field] : null;
+      final lines = <String>[];
+      if (entries is List) {
+        for (final entry in entries) {
+          if (entry is Map) {
+            final text = [
+              entry['text'],
+              entry['advice'],
+            ].whereType<String>().where((s) => s.trim().isNotEmpty).join(' ');
+            final skill = entry['skill'];
+            if (text.isNotEmpty) {
+              lines.add(
+                skill is String
+                    ? '${_skillName(context, skill)} · $text'
+                    : text,
+              );
+            }
+          } else if (entry is String && entry.isNotEmpty) {
+            lines.add(_skillName(context, entry));
+          }
+        }
+      }
+      return lines.isEmpty
+          ? fallback.map((s) => _skillName(context, s)).toList()
+          : lines;
+    }
+
+    final focusLines = [
+      if (focus is Map) ...[
+        if (focus['targetCefr'] case final String level)
+          '${l.finalReportTarget} · $level',
+        if (focus['focusSkills'] case final List<Object?> skills)
+          skills
+              .whereType<String>()
+              .map((s) => _skillName(context, s))
+              .join(' · '),
+        if (focus['dailyStudyMinutes'] case final int minutes)
+          '${l.progressDailyMinutesTitle} · ${l.rlgMinutes(minutes)}',
+      ] else
+        ...finalReportLines(focus),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (report.skipped ||
+            report.placementSkipped ||
+            before != null ||
+            after != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.space4),
+            child: NexLingoCard(
+              color: colors.primaryContainer.withValues(alpha: .35),
+              border: BorderSide(color: colors.primary.withValues(alpha: .14)),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.space4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (!report.skipped && (before != null || after != null))
+                      Row(
+                        children: [
+                          if (before != null)
+                            Expanded(
+                              child: _Cefr(
+                                label: l.finalAssessmentBefore,
+                                value: before,
+                              ),
+                            ),
+                          if (before != null && after != null)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.space2,
+                              ),
+                              child: Icon(
+                                Icons.arrow_forward_rounded,
+                                color: colors.primary,
+                              ),
+                            ),
+                          if (after != null)
+                            Expanded(
+                              child: _Cefr(
+                                label: l.finalAssessmentAfter,
+                                value: after,
+                                current: true,
+                              ),
+                            ),
+                        ],
+                      ),
+                    if (report.skipped) Text(l.finalAssessmentSkipped),
+                    if (report.placementSkipped) ...[
+                      const SizedBox(height: AppSpacing.space2),
+                      Text(l.finalAssessmentPlacementSkipped),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        _ReportSection(
+          title: l.finalAssessmentFeedback,
+          icon: Icons.chat_bubble_outline_rounded,
+          content: feedback is Map ? feedback['summary'] : feedback,
+        ),
+        if (metrics.isNotEmpty)
+          _ReportSection(
+            title: l.finalAssessmentOverview,
+            icon: Icons.insights_rounded,
+            child: LayoutBuilder(
+              builder: (_, constraints) {
+                final twoColumns =
+                    constraints.maxWidth >=
+                    MediaQuery.textScalerOf(context).scale(240);
+                return Wrap(
+                  runSpacing: AppSpacing.space3,
+                  children: [
+                    for (final metric in metrics.entries)
+                      SizedBox(
+                        width: constraints.maxWidth / (twoColumns ? 2 : 1),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${metric.value}',
+                              style: theme.textTheme.titleLarge,
+                            ),
+                            Text(metric.key, style: theme.textTheme.bodySmall),
+                          ],
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          )
+        else
+          _ReportSection(
+            title: l.finalAssessmentOverview,
+            icon: Icons.insights_rounded,
+            content: overview,
+          ),
+        _ReportSection(
+          title: l.finalAssessmentStrengths,
+          icon: Icons.stars_outlined,
+          content: insights('strengths', report.strengths),
+        ),
+        _ReportSection(
+          title: l.finalAssessmentWeaknesses,
+          icon: Icons.fitness_center_rounded,
+          content: insights('weaknesses', report.weaknesses),
+        ),
+        if (report.skills != null ||
+            (!report.skipped && completion?.skills.isNotEmpty == true))
+          _ReportSection(
+            title: l.finalAssessmentSkills,
+            icon: Icons.bar_chart_rounded,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (scores.isNotEmpty) _FinalSkillChart(scores: scores),
+                if (report.skills != null)
+                  _SkillDetails(content: report.skills)
+                else if (completion != null)
+                  _CompletionSkills(completion: completion!),
+                if (!report.skipped &&
+                    completion?.assessmentModel == 'BAYES_1PL_V1')
+                  Text(
+                    l.assessmentEstimateDisclaimer,
+                    style: theme.textTheme.bodySmall,
+                  ),
+              ],
+            ),
+          ),
+        _ReportSection(
+          title: l.finalAssessmentFocus,
+          icon: Icons.flag_outlined,
+          content: focusLines,
+        ),
+      ],
+    );
+  }
+}
+
 final class _Cefr extends StatelessWidget {
-  const _Cefr({required this.label, required this.value});
+  const _Cefr({required this.label, required this.value, this.current = false});
   final String label, value;
+  final bool current;
   @override
   Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label, style: Theme.of(context).textTheme.bodyMedium),
+      Text(
+        label,
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodyMedium,
+      ),
       Text(
         value,
         style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-          color: Theme.of(context).colorScheme.primary,
+          color: current
+              ? Theme.of(context).colorScheme.primary
+              : Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
     ],
@@ -607,51 +798,144 @@ List<String> finalReportLines(
 final class _ReportSection extends StatelessWidget {
   const _ReportSection({
     required this.title,
-    required this.content,
-    this.chart,
+    required this.icon,
+    this.content,
+    this.child,
   });
   final String title;
+  final IconData icon;
   final Object? content;
-  final Widget? chart;
+  final Widget? child;
+
   @override
   Widget build(BuildContext context) {
-    final lines = finalReportLines(
-      content,
-      0,
-      context.l10n.finalAssessmentNotTested,
-      context.l10n.finalAssessmentLowEvidence,
-    );
-    final comparison = _hasUnverifiedDelta(content);
-    if (lines.isEmpty && !comparison) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final lines = finalReportLines(content);
+    if (lines.isEmpty && child == null) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.space5),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Divider(),
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: AppSpacing.space2),
-          ?chart,
-          for (final line in lines)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.space1),
-              child: Text(line),
-            ),
-          if (comparison)
-            Text(
-              context.l10n.assessmentComparisonNote,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-        ],
+      padding: const EdgeInsets.only(bottom: AppSpacing.space3),
+      child: NexLingoCard(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.space4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    icon,
+                    color: theme.colorScheme.primary,
+                    size: AppMetrics.iconSmall,
+                  ),
+                  const SizedBox(width: AppSpacing.space2),
+                  Expanded(
+                    child: Text(title, style: theme.textTheme.titleMedium),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.space2),
+              ?child,
+              for (final line in lines)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: AppSpacing.space1,
+                  ),
+                  child: Text(line),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
+final class _SkillDetails extends StatelessWidget {
+  const _SkillDetails({required this.content});
+  final Object? content;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final items = content;
+    final lines = <String>[];
+    for (final item in items is List ? items : [items]) {
+      if (item is Map && item['skill'] is String) {
+        final skill = _skillName(context, item['skill'] as String);
+        final details = [
+          if (item['inTest'] == false)
+            l.finalAssessmentNotTested
+          else ...[
+            if (item['cefrBefore'] case final String before)
+              '${l.finalAssessmentBefore} $before',
+            if (item['cefrAfter'] case final String after)
+              '${l.finalAssessmentAfter} $after',
+            if (item['cefr'] case final String level) level,
+          ],
+          if (item['inTest'] != false && item['practiceScore'] is num)
+            '${l.finalReportPractice} ${item['practiceScore']}/100',
+          if (item['lowEvidence'] == true) l.finalAssessmentLowEvidence,
+        ];
+        if (details.isNotEmpty) lines.add('$skill · ${details.join(' · ')}');
+      } else {
+        lines.addAll(
+          finalReportLines(
+            item,
+            0,
+            l.finalAssessmentNotTested,
+            l.finalAssessmentLowEvidence,
+          ),
+        );
+      }
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (lines.isNotEmpty)
+          ExpansionTile(
+            key: const Key('finalSkillDetails'),
+            title: Text(l.finalReportDetails),
+            tilePadding: EdgeInsets.zero,
+            shape: const Border(),
+            expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final line in lines)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: AppSpacing.space2,
+                  ),
+                  child: Text(line),
+                ),
+            ],
+          ),
+        if (_hasUnverifiedDelta(content))
+          Text(
+            l.assessmentComparisonNote,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+      ],
+    );
+  }
+}
+
+String _skillName(BuildContext context, String name) {
+  final l = context.l10n;
+  return switch (name.toUpperCase()) {
+    'VOCABULARY' => l.roadmapSkillVocabulary,
+    'GRAMMAR' => l.roadmapSkillGrammar,
+    'LISTENING' => l.roadmapSkillListening,
+    'READING' => l.roadmapSkillReading,
+    'SPEAKING' => l.roadmapSkillSpeaking,
+    'PRONUNCIATION' => l.roadmapSkillPronunciation,
+    'WRITING' => l.goalSurveyFocusSkillWriting,
+    _ => name,
+  };
+}
+
 final class _FinalSkillScore {
   const _FinalSkillScore(this.label, this.score);
   final String label;
-  final double score;
+  final num score;
 }
 
 List<_FinalSkillScore> _finalSkillScores(
@@ -666,13 +950,14 @@ List<_FinalSkillScore> _finalSkillScores(
         .toList();
   }
   if (content is! Map || content['inTest'] == false) return const [];
-  final score = content['score'];
+  final score = content['scoreAfter'] ?? content['score'];
   if (score is num && score.isFinite && score >= 0 && score <= 100) {
     final name = content['skill'] ?? content['name'] ?? label;
     if (name is String && name.trim().isNotEmpty) {
-      return [_FinalSkillScore(name.trim(), score.toDouble())];
+      return [_FinalSkillScore(name.trim(), score)];
     }
   }
+  if (content.containsKey('skill')) return const [];
   return content.entries
       .where(
         (entry) =>
@@ -696,17 +981,7 @@ final class _FinalSkillChart extends StatelessWidget {
   Widget build(BuildContext context) {
     if (scores.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
-    final l = context.l10n;
-    String label(String value) => switch (value.toUpperCase()) {
-      'VOCABULARY' => l.roadmapSkillVocabulary,
-      'GRAMMAR' => l.roadmapSkillGrammar,
-      'LISTENING' => l.roadmapSkillListening,
-      'READING' => l.roadmapSkillReading,
-      'SPEAKING' => l.roadmapSkillSpeaking,
-      'PRONUNCIATION' => l.roadmapSkillPronunciation,
-      'WRITING' => l.goalSurveyFocusSkillWriting,
-      _ => value,
-    };
+    String label(String value) => _skillName(context, value);
     return Padding(
       key: const Key('finalAssessmentSkillChart'),
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.space3),
@@ -724,7 +999,7 @@ final class _FinalSkillChart extends StatelessWidget {
                     children: [
                       Expanded(child: Text(label(skill.label))),
                       const SizedBox(width: AppSpacing.space3),
-                      Flexible(
+                      Expanded(
                         child: Text(
                           '${skill.score}/100',
                           textAlign: TextAlign.end,
@@ -793,9 +1068,11 @@ final class _AssessmentScaffold extends StatelessWidget {
     required this.title,
     required this.child,
     this.onRefresh,
+    this.footer,
   });
   final String title;
   final Widget child;
+  final Widget? footer;
   final Future<void> Function()? onRefresh;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -832,18 +1109,49 @@ final class _AssessmentScaffold extends StatelessWidget {
           titleSpacing: AppSpacing.space4,
           leading: BackButton(onPressed: () => _leave(context)),
         ),
+        bottomNavigationBar: footer == null
+            ? null
+            : Material(
+                color: Theme.of(context).colorScheme.surface,
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.space5,
+                      vertical: AppSpacing.space3,
+                    ),
+                    child: Center(
+                      heightFactor: 1,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxWidth: ContentConstraints.formMaxWidth,
+                        ),
+                        child: footer,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
         body: SafeArea(
-          child: Builder(
-            builder: (context) {
+          bottom: footer == null,
+          child: LayoutBuilder(
+            builder: (context, viewport) {
               final scroll = SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(AppSpacing.space5),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: ContentConstraints.formMaxWidth,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: footer == null ? 0 : viewport.maxHeight,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.space5),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxWidth: ContentConstraints.formMaxWidth,
+                        ),
+                        child: child,
+                      ),
                     ),
-                    child: child,
                   ),
                 ),
               );

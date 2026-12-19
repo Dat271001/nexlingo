@@ -58,6 +58,10 @@ void main() {
       );
       expect(find.text('A2'), findsOneWidget);
       expect(find.text('B1'), findsOneWidget);
+      expect(find.text('reading: 62.25/100'), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('finalSkillDetails')));
+      await tester.tap(find.text(l.finalReportDetails));
+      await tester.pumpAndSettle();
       expect(find.text('reading: 62.25/100'), findsOneWidget);
       final chart = find.byKey(const Key('finalAssessmentSkillChart'));
       final bars = find.descendant(
@@ -77,6 +81,86 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets(
+    'roadmap metrics and feedback use learner labels and only tested scores',
+    (tester) async {
+      final repo = FakeFinalRepository()
+        ..currentReport = const FinalReport(
+          id: 8,
+          roadmapVersion: 3,
+          status: 'READY',
+          cefrBefore: 'A2',
+          cefrAfter: 'B1',
+          overview: {
+            'weeks': 4,
+            'studyMinutes': 325,
+            'activeDays': 17,
+            'activities': 48,
+          },
+          skills: [
+            {
+              'skill': 'GRAMMAR',
+              'inTest': true,
+              'scoreAfter': 84,
+              'cefrAfter': 'B1',
+            },
+            {'skill': 'SPEAKING', 'inTest': false, 'scoreAfter': 99},
+          ],
+          strengths: ['GRAMMAR'],
+          feedback: {
+            'summary': 'Bạn đã sử dụng câu điều kiện chính xác hơn.',
+            'strengths': [
+              {'skill': 'GRAMMAR', 'text': 'Chia động từ đúng.'},
+            ],
+          },
+          recommendation: {
+            'targetCefr': 'B2',
+            'focusSkills': ['LISTENING'],
+            'dailyStudyMinutes': 30,
+          },
+        );
+      final cubit = FinalAssessmentCubit(repo, FakeOnboardingRepository());
+      addTearDown(cubit.close);
+      final boundary = GlobalKey();
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: cubit,
+          child: MaterialApp(
+            theme: navigationCaptureTheme(AppTheme.light(), force: true),
+            locale: const Locale('vi'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: RepaintBoundary(
+              key: boundary,
+              child: const FinalAssessmentReportPage(id: 8),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('325'), findsOneWidget);
+      expect(find.textContaining('Chia động từ đúng.'), findsOneWidget);
+      expect(find.textContaining('scoreAfter'), findsNothing);
+      expect(find.textContaining('GRAMMAR'), findsNothing);
+      expect(find.textContaining('99/100'), findsNothing);
+      expect(find.text('84/100'), findsOneWidget);
+      final bars = find.byType(LinearProgressIndicator);
+      expect(tester.widget<LinearProgressIndicator>(bars).value, .84);
+      await captureNavigation(tester, boundary, 'final-report-metrics');
+      final action = find.byKey(const Key('finalRoadmapAction'));
+      await tester.tap(action);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(repo.generationCalls, 1);
+      expect(tester.widget<FilledButton>(action).enabled, isFalse);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
   testWidgets('completion metadata is never borrowed by another report', (
     tester,
   ) async {
@@ -288,17 +372,21 @@ void main() {
               ),
             ),
           );
-          await tester.pumpAndSettle();
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
           expect(tester.takeException(), isNull);
           expect(repo.generationCalls, 0);
           final l = AppLocalizations.of(
             tester.element(find.byType(FinalAssessmentReportPage)),
           );
-          expect(
-            find.text(l.finalAssessmentGenerate),
-            pending ? findsNothing : findsOneWidget,
-          );
+          final action = find.byKey(const Key('finalRoadmapAction'));
+          expect(find.text(l.finalAssessmentGenerate), findsOneWidget);
+          expect(tester.widget<FilledButton>(action).enabled, !pending);
+          final position = tester.getTopLeft(action);
           if (pending) {
+            expect(find.text('A2'), findsNothing);
+            expect(find.text('Reading comprehension'), findsNothing);
+            expect(find.byKey(const Key('nextRoadmapAdjust')), findsNothing);
             expect(find.text(l.finalAssessmentRefresh), findsNothing);
             expect(find.text(l.finalAssessmentPending), findsOneWidget);
             final reads = repo.reportCalls;
@@ -307,7 +395,7 @@ void main() {
                   find.byKey(const Key('finalAssessmentReportRefresh')),
                 )
                 .onRefresh();
-            await tester.pumpAndSettle();
+            await tester.pump();
             expect(repo.reportCalls, reads + 1);
             expect(find.text(l.finalAssessmentPending), findsOneWidget);
             expect(repo.generationCalls, 0);
@@ -317,6 +405,24 @@ void main() {
             boundary,
             'final-report-$width-$locale-$pending',
           );
+          if (pending) {
+            repo.currentReport = finalReport();
+            await tester.pump(const Duration(seconds: 2));
+            await tester.pumpAndSettle();
+            expect(find.text(l.finalAssessmentPending), findsNothing);
+            expect(find.text('A2'), findsOneWidget);
+            expect(tester.widget<FilledButton>(action).enabled, isTrue);
+            final reads = repo.reportCalls;
+            await tester.pump(const Duration(seconds: 15));
+            expect(repo.reportCalls, reads);
+          }
+          await tester.ensureVisible(
+            find.byKey(const Key('nextRoadmapAdjust')),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.getTopLeft(action), position);
+          expect(repo.generationCalls, 0);
+          expect(tester.takeException(), isNull);
           await tester.pumpWidget(const SizedBox());
         });
       }

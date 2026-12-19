@@ -70,7 +70,7 @@ class TutorWorkspaceState extends State<TutorWorkspace> {
 
   @override
   Widget build(BuildContext context) => PopScope<void>(
-    canPop: false,
+    canPop: widget.questionContext != null && Navigator.canPop(context),
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop && !dismissDrawer()) context.go(AppRoutes.home);
     },
