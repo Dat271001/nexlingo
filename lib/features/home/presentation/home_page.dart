@@ -11,8 +11,6 @@ import 'package:nexlingo/features/adaptive_learning/presentation/bloc/today_plan
 import 'package:nexlingo/features/adaptive_learning/presentation/widgets/today_plan_home_card.dart';
 import 'package:nexlingo/features/ai_tutor/presentation/navigation/tutor_presentation.dart';
 import 'package:nexlingo/features/classroom/presentation/widgets/home_classrooms.dart';
-import 'package:nexlingo/features/final_assessment/presentation/final_assessment_cubit.dart';
-import 'package:nexlingo/features/final_assessment/presentation/final_assessment_entry.dart';
 import 'package:nexlingo/features/home/domain/home_season.dart';
 import 'package:nexlingo/features/notifications/presentation/notification_cubit.dart';
 import 'package:nexlingo/features/progress/domain/learning_progress.dart';
@@ -70,9 +68,7 @@ final class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _refresh({bool force = false, TodayPlanState? planOnLeave}) {
-    final overview = _overview.refresh(force: force, planOnLeave: planOnLeave);
-    unawaited(context.read<FinalAssessmentCubit?>()?.refresh(force: force));
-    return overview;
+    return _overview.refresh(force: force, planOnLeave: planOnLeave);
   }
 
   Future<void> _personalize() async {
@@ -182,11 +178,6 @@ final class _HomePageState extends State<HomePage> {
                                           section: s.rhythm,
                                         ),
                                       ),
-                                    ),
-                                    FinalAssessmentEntry(
-                                      home: true,
-                                      onReturn: () =>
-                                          unawaited(_refresh(force: true)),
                                     ),
                                     BlocBuilder<
                                       HomeOverviewCubit,
