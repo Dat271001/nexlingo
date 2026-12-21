@@ -5187,74 +5187,62 @@ void _finalAssessmentNavigationTests() {
     expect(find.byType(FinalAssessmentReportPage), findsNothing);
     expect(router.state.uri.path, AppRoutes.login);
   });
-  testWidgets(
-    'final assessment entry preserves Home and Roadmap Back destinations',
-    (tester) async {
-      final deps = await _createDependencies(
-        onboardingRepository: FakeOnboardingRepository(
-          progressLoader: () async => Result.success(_completedRoadmap()),
+  testWidgets('final assessment entry preserves Roadmap Back destination', (
+    tester,
+  ) async {
+    final deps = await _createDependencies(
+      onboardingRepository: FakeOnboardingRepository(
+        progressLoader: () async => Result.success(_completedRoadmap()),
+      ),
+    );
+    addTearDown(() => _closeDependencies(deps));
+    deps.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    await tester.pump();
+    await tester.pump();
+    final repo = FakeFinalRepository();
+    final router = createAppRouter(deps);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      _RouterTestApp(dependencies: deps, router: router, finalRepository: repo),
+    );
+    await tester.pumpAndSettle();
+    router.go(AppRoutes.home);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('homeFinalAssessment')), findsNothing);
+    const source = AppRoutes.roadmap;
+    router.go(source);
+    await tester.pumpAndSettle();
+    final summit = find.byKey(
+      const Key('roadmapSummitDetailsButton'),
+      skipOffstage: false,
+    );
+    await tester.scrollUntilVisible(
+      summit,
+      200,
+      scrollable: find.descendant(
+        of: find.byType(RoadmapPage),
+        matching: find.byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
         ),
-      );
-      addTearDown(() => _closeDependencies(deps));
-      deps.sessionBloc.add(
-        const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
-      );
-      await tester.pump();
-      await tester.pump();
-      final repo = FakeFinalRepository();
-      final router = createAppRouter(deps);
-      addTearDown(router.dispose);
-      await tester.pumpWidget(
-        _RouterTestApp(
-          dependencies: deps,
-          router: router,
-          finalRepository: repo,
-        ),
-      );
-      await tester.pumpAndSettle();
-      for (final source in [AppRoutes.home, AppRoutes.roadmap]) {
-        router.go(source);
-        await tester.pumpAndSettle();
-        if (source == AppRoutes.home) {
-          final entry = find.byKey(const Key('homeFinalAssessment'));
-          await tester.ensureVisible(entry);
-          await tester.pumpAndSettle();
-          await tester.tap(
-            find.descendant(of: entry, matching: find.text('Start assessment')),
-          );
-        } else {
-          final summit = find.byKey(
-            const Key('roadmapSummitDetailsButton'),
-            skipOffstage: false,
-          );
-          await tester.scrollUntilVisible(
-            summit,
-            200,
-            scrollable: find.descendant(
-              of: find.byType(RoadmapPage),
-              matching: find.byWidgetPredicate(
-                (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
-              ),
-            ),
-          );
-          await tester.pumpAndSettle();
-          expect(summit.hitTestable(), findsOneWidget);
-          await tester.tap(summit);
-          await tester.pumpAndSettle();
-          expect(find.byKey(const Key('roadmapFinalSheet')), findsOneWidget);
-          await tester.tap(find.byKey(const Key('roadmapSummitStartButton')));
-        }
-        await tester.pumpAndSettle();
-        expect(find.byType(FinalAssessmentPage), findsOneWidget);
-        expect(repo.startCalls, 0);
-        expect(find.byKey(const Key('roadmapFinalSheet')), findsNothing);
-        expect(find.byType(AppBottomNavigationBar), findsNothing);
-        await tester.tap(find.byType(BackButton));
-        await tester.pumpAndSettle();
-        expect(router.state.uri.path, source);
-      }
-    },
-  );
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(summit.hitTestable(), findsOneWidget);
+    await tester.tap(summit);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('roadmapFinalSheet')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('roadmapSummitStartButton')));
+    await tester.pumpAndSettle();
+    expect(find.byType(FinalAssessmentPage), findsOneWidget);
+    expect(repo.startCalls, 0);
+    expect(find.byKey(const Key('roadmapFinalSheet')), findsNothing);
+    expect(find.byType(AppBottomNavigationBar), findsNothing);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, source);
+  });
   testWidgets(
     'final assessment direct session restores active server question',
     (tester) async {
