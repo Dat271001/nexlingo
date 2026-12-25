@@ -203,6 +203,69 @@ class AppLocalizationsVi extends AppLocalizations {
   String get reviewV2Done => 'Hoàn tất';
 
   @override
+  String get chatGroup => 'Nhóm';
+
+  @override
+  String get chatCreateGroup => 'Tạo nhóm';
+
+  @override
+  String get chatGroupName => 'Tên nhóm';
+
+  @override
+  String get chatGroupError => 'Kiểm tra tên nhóm và thành viên đã chọn.';
+
+  @override
+  String get chatAddMembers => 'Thêm thành viên';
+
+  @override
+  String get chatMembers => 'Thành viên nhóm';
+
+  @override
+  String get chatAdmin => 'Quản trị viên';
+
+  @override
+  String get chatLeave => 'Rời nhóm';
+
+  @override
+  String get chatRemoveMember => 'Xóa khỏi nhóm';
+
+  @override
+  String get chatRename => 'Đổi tên nhóm';
+
+  @override
+  String get chatAvatar => 'Đổi ảnh nhóm';
+
+  @override
+  String get chatRemoveAvatar => 'Gỡ ảnh nhóm';
+
+  @override
+  String get chatReply => 'Trả lời';
+
+  @override
+  String get chatSearch => 'Tìm tin nhắn';
+
+  @override
+  String get chatNoResults => 'Không tìm thấy tin nhắn';
+
+  @override
+  String get chatMessageMissing => 'Tin nhắn không còn khả dụng';
+
+  @override
+  String get chatFile => 'Tài liệu, ảnh, MP3 hoặc MP4';
+
+  @override
+  String get chatFileError => 'Không thể mở tệp này.';
+
+  @override
+  String get chatRemoveAttachment => 'Bỏ tệp đính kèm';
+
+  @override
+  String get chatGroupMinimum => 'Chọn ít nhất hai thành viên';
+
+  @override
+  String get chatContext => 'Tin nhắn liên quan';
+
+  @override
   String get chatTitle => 'Tin nhắn';
 
   @override
@@ -278,7 +341,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get chatSend => 'Gửi tin nhắn';
 
   @override
-  String get chatAttach => 'Đính kèm ảnh';
+  String get chatAttach => 'Đính kèm';
 
   @override
   String get chatRemoveImage => 'Bỏ ảnh';
@@ -356,7 +419,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get chatInvalid =>
-      'Nhập tin nhắn tối đa 2.000 ký tự hoặc chọn ảnh không quá 5 MB.';
+      'Nhập tối đa 2.000 ký tự hoặc chọn ảnh, tài liệu, MP3, MP4 tối đa 25 MB.';
 
   @override
   String get chatRateLimit =>

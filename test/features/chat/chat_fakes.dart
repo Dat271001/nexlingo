@@ -46,7 +46,42 @@ class ChatFake implements ChatRepository {
   Completer<Result<List<ChatMessage>>>? pendingBackfill;
   Completer<Result<ChatConversation>>? pendingConversation;
   Completer<Result<ChatPage>>? pendingList;
-  Completer<Result<String>>? pendingUpload;
+  Completer<Result<ChatAttachment>>? pendingUpload;
+  bool allowHistory = false;
+  int? repliedTo;
+  final removed = <(int, int)>[];
+  @override
+  Future<Result<bool>> canAccess() async => Result.success(allowHistory);
+  @override
+  Future<Result<List<ChatMessage>>> search(int id, String query) async =>
+      Result.success(
+        history.where((m) => m.content?.contains(query) == true).toList(),
+      );
+  @override
+  Future<Result<List<ChatMessage>>> around(int id, int messageId) async =>
+      Result.success(history);
+  @override
+  Future<Result<ChatConversation>> createGroup(
+    String name,
+    List<int> members,
+  ) async => Result.success(detail);
+  @override
+  Future<Result<ChatConversation>> renameGroup(int id, String name) async =>
+      Result.success(detail);
+  @override
+  Future<Result<ChatConversation>> groupAvatar(int id, String? url) async =>
+      Result.success(detail);
+  @override
+  Future<Result<ChatConversation>> addMembers(
+    int id,
+    List<int> members,
+  ) async => Result.success(detail);
+  @override
+  Future<Result<void>> removeMember(int id, int userId) async {
+    removed.add((id, userId));
+    return const Result.success(null);
+  }
+
   List<String> sentIds = [];
   List<int> readIds = [];
   List<int> openedCounterpartIds = [];
@@ -139,7 +174,10 @@ class ChatFake implements ChatRepository {
     required String clientMessageId,
     String? content,
     String? attachmentUrl,
+    ChatAttachment? attachment,
+    int? replyToId,
   }) {
+    repliedTo = replyToId;
     sentIds.add(clientMessageId);
     return pendingSend?.future ??
         Future.value(
@@ -147,6 +185,7 @@ class ChatFake implements ChatRepository {
               Result.success(
                 chatMessage(
                   100,
+                  conversationId: id,
                   mine: true,
                   clientId: clientMessageId,
                   content: content,
@@ -202,7 +241,9 @@ class ChatFake implements ChatRepository {
   @override
   Future<Result<ChatImage?>> chooseImage() async => const Result.success(null);
   @override
-  Future<Result<String>> upload(
+  Future<Result<ChatImage?>> chooseFile() async => const Result.success(null);
+  @override
+  Future<Result<ChatAttachment>> upload(
     ChatImage image, {
     required void Function(double) onProgress,
     ChatUpload? operation,
@@ -211,7 +252,14 @@ class ChatFake implements ChatRepository {
     onProgress(.5);
     return pendingUpload?.future ??
         Future.value(
-          const Result.success('https://images.example.com/actual.png'),
+          const Result.success(
+            ChatAttachment(
+              'https://images.example.com/actual.png',
+              'actual.png',
+              'IMAGE',
+              3,
+            ),
+          ),
         );
   }
 }

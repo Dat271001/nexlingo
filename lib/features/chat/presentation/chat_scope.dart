@@ -53,8 +53,10 @@ class _ChatScopeState extends State<ChatScope> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
   }
 
-  void _bind(SessionState state) =>
-      inbox.bind(state is SessionAuthenticated ? state.user.id : null);
+  void _bind(SessionState state) => inbox.bind(
+    state is SessionAuthenticated ? state.user.id : null,
+    role: state is SessionAuthenticated ? state.user.role : null,
+  );
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     widget.realtime.setForeground(state == AppLifecycleState.resumed);

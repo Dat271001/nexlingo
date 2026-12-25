@@ -37,6 +37,84 @@ const _newConversation = ChatConversation(
 );
 
 void main() {
+  testWidgets(
+    'new contact replacement, send, Back, then open a group and another teacher',
+    (tester) async {
+      const group = ChatConversation(
+        id: 15,
+        counterpartId: null,
+        counterpartName: 'Study group',
+        canSend: true,
+        members: [
+          ChatMember(56, 'Me', null, false, 0),
+          ChatMember(15, 'Teacher', null, true, 0),
+        ],
+      );
+      final chat = ChatFake()
+        ..listedConversations = [chatConversation]
+        ..contactsResult = const Result.success([_newTeacher])
+        ..openResult = const Result.success(_newConversation);
+      final billing = FakeBillingRepository([])..plan = BillingPlan.proMax;
+      final harness = await _mount(tester, chat, billing, initial: '/messages');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('teacher-77')));
+      await tester.pumpAndSettle();
+      expect(harness.router.state.uri.path, '/messages/7');
+      await tester.enterText(find.byKey(const Key('chatComposer')), 'Hello');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('chatSend')));
+      await tester.pumpAndSettle();
+      expect(chat.sentIds, hasLength(1));
+      harness.router.pop();
+      await tester.pumpAndSettle();
+      chat.listedConversations = [group, chatConversation, _newConversation];
+      (harness.inbox.realtime as ChatRealtimeFake).controller.add(
+        const ChatRefreshEvent(15),
+      );
+      await tester.pump(const Duration(milliseconds: 220));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('teacher-15')), findsOneWidget);
+      await captureNavigation(tester, harness.capture, 'group-inbox');
+      chat.history = [chatMessage(10, conversationId: 15)];
+      await tester.tap(find.byKey(const ValueKey('group-15')));
+      await tester.pumpAndSettle();
+      expect(harness.router.state.uri.path, '/messages/15');
+      expect(find.text('Message 10'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.group_outlined));
+      await tester.pumpAndSettle();
+      expect(find.text('Teacher'), findsOneWidget);
+      expect(find.byIcon(Icons.person_remove_outlined), findsNothing);
+      Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+      await tester.pumpAndSettle();
+      await tester.longPress(find.text('Message 10'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.reply));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('chatComposer')), 'Reply');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('chatSend')));
+      await tester.pumpAndSettle();
+      expect(chat.repliedTo, 10);
+      await tester.tap(find.byIcon(Icons.search));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Message');
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Message 10').last);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('chatContextTarget')), findsOneWidget);
+      Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+      await tester.pumpAndSettle();
+      harness.router.pop();
+      await tester.pumpAndSettle();
+      chat.history = [];
+      await tester.tap(find.byKey(const ValueKey('teacher-15')));
+      await tester.pumpAndSettle();
+      expect(harness.router.state.uri.path, '/messages/1');
+      expect(chat.openCalls, 1);
+      await harness.dispose(tester);
+    },
+  );
   setUpAll(loadNavigationCaptureFonts);
   testWidgets(
     'messages checks once before direct navigation without an intermediate route',

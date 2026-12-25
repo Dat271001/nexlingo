@@ -37,13 +37,30 @@ abstract final class ChatMapper {
 
   static ChatConversation conversation(Object? v) {
     final j = object(v);
+    final group = j['type'] == 'GROUP';
     return ChatConversation(
       id: integer(j['id'], min: 1),
-      counterpartId: integer(j['counterpartId'], min: 1),
-      counterpartName:
-          text(j['counterpartName']) ?? text(j['counterpartEmail']) ?? '',
+      counterpartId: group ? null : integer(j['counterpartId'], min: 1),
+      members: List.unmodifiable(
+        list(j['members'] ?? []).map((value) {
+          final member = object(value);
+          return ChatMember(
+            integer(member['userId'], min: 1),
+            text(member['fullName']) ?? '',
+            text(member['avatarUrl']),
+            member['memberRole'] == 'ADMIN',
+            integer(member['lastReadId'] ?? 0),
+          );
+        }),
+      ),
+      counterpartName: group
+          ? text(j['name']) ?? ''
+          : text(j['counterpartName']) ??
+                text(j['name']) ??
+                text(j['counterpartEmail']) ??
+                '',
       counterpartEmail: text(j['counterpartEmail']),
-      counterpartAvatar: text(j['counterpartAvatar']),
+      counterpartAvatar: text(j['counterpartAvatar']) ?? text(j['avatarUrl']),
       counterpartRole: text(j['counterpartRole']),
       lastMessageId: optionalId(j['lastMessageId']),
       lastMessageContent: text(j['lastMessageContent']),
@@ -73,6 +90,7 @@ abstract final class ChatMapper {
   static ChatMessage message(Object? v, {int? realtimeUserId}) {
     final j = object(v);
     final deleted = j['deleted'] == true;
+    final reply = deleted || j['replyTo'] == null ? null : object(j['replyTo']);
     final sender = realtimeUserId == null
         ? integer(j['senderId'], min: 1)
         : realtimeId(j['senderId']);
@@ -94,9 +112,22 @@ abstract final class ChatMapper {
       editedAt: date(j['editedAt']),
       content: deleted ? null : text(j['content']),
       attachmentUrl: deleted ? null : text(j['attachmentUrl']),
+      attachmentName: deleted ? null : text(j['attachmentName']),
+      attachmentType: deleted ? null : text(j['attachmentType']),
+      attachmentSize: deleted ? null : int.tryParse('${j['attachmentSize']}'),
+      replyTo: reply == null
+          ? null
+          : ChatReply(
+              realtimeId(reply['id']),
+              text(reply['senderName']),
+              reply['deleted'] == true
+                  ? null
+                  : text(reply['content']) ?? text(reply['attachmentName']),
+              deleted: reply['deleted'] == true,
+            ),
       createdAt: date(j['createdAt']),
       mine: realtimeUserId == null
-          ? j['mine'] == true
+          ? (j['mine'] ?? j['isMine']) == true
           : sender == realtimeUserId,
     );
   }

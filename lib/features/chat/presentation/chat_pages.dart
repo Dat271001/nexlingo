@@ -14,8 +14,10 @@ import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import '../domain/chat.dart';
 import 'chat_detail_cubit.dart';
+import 'chat_group.dart';
 import 'chat_inbox_cubit.dart';
 import 'chat_message_actions.dart';
+import 'chat_search.dart';
 import 'chat_widgets.dart';
 
 const chatListPath = '/messages';
@@ -39,7 +41,9 @@ mixin _CourseChatNavigation<T extends StatefulWidget> on State<T> {
     if (_opening || account == null) return;
     _opening = true;
     try {
-      final access = await inbox.canEnter();
+      final access = teacher == null
+          ? await inbox.canOpenInbox()
+          : await inbox.canEnter();
       if (!mounted ||
           account != inbox.account ||
           inbox.isClosed ||
@@ -202,7 +206,7 @@ class ChatConversationsPage extends StatefulWidget {
 }
 
 class _ChatConversationsPageState extends State<ChatConversationsPage> {
-  int? opening;
+  bool opening = false;
   bool upgrading = false;
   bool checkingAccess = true;
   bool accessFailed = false;
@@ -225,7 +229,7 @@ class _ChatConversationsPageState extends State<ChatConversationsPage> {
         (widget.entry != null && widget.entry!.account == account) ||
             inbox.state.conversations.isNotEmpty
         ? const Result<bool>.success(true)
-        : await inbox.canEnter();
+        : await inbox.canOpenInbox();
     if (!mounted ||
         account != inbox.account ||
         ModalRoute.of(context)?.isCurrent != true) {
@@ -247,7 +251,7 @@ class _ChatConversationsPageState extends State<ChatConversationsPage> {
       );
       return;
     }
-    if (!inbox.state.loaded) unawaited(inbox.load());
+    if (!inbox.state.loading) unawaited(inbox.load());
     unawaited(inbox.loadContacts());
   }
 
@@ -269,36 +273,44 @@ class _ChatConversationsPageState extends State<ChatConversationsPage> {
     }
   }
 
-  Future<void> _open(ChatThread thread) async {
-    if (opening != null || upgrading) return;
-    opening = thread.counterpartId;
-    final inbox = context.read<ChatInboxCubit>(),
-        account = context.read<ChatInboxCubit>().account;
-    try {
-      if (account == null) return;
-      final conversation = thread.conversation;
-      final id = conversation?.id ?? thread.contact?.conversationId;
-      if (id != null) {
-        await context.push(
-          chatDetailPath(id),
-          extra: conversation == null
-              ? null
-              : ChatConversationEntry(account, conversation),
-        );
-      } else {
-        await context.push(
-          chatContactPath(thread.counterpartId),
-          extra: ChatContactEntry(account, thread.contact!),
-        );
-      }
-      if (mounted && account == inbox.account) unawaited(_refresh());
-    } finally {
-      opening = null;
+  void _open(ChatThread thread) {
+    if (opening || upgrading || ModalRoute.isCurrentOf(context) != true) return;
+    final inbox = context.read<ChatInboxCubit>();
+    final account = inbox.account;
+    if (account == null) return;
+    // Contact resolution may replace the route. Guard only the push frame.
+    opening = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => opening = false);
+    final conversation = thread.conversation;
+    final id = conversation?.id ?? thread.contact?.conversationId;
+    if (id != null) {
+      unawaited(
+        context
+            .push<void>(
+              chatDetailPath(id),
+              extra: conversation == null
+                  ? null
+                  : ChatConversationEntry(account, conversation),
+            )
+            .then((_) {
+              if (mounted && inbox.account == account && !inbox.state.loading) {
+                inbox.changed();
+              }
+            }),
+      );
+    } else {
+      final contact = thread.contact!;
+      unawaited(
+        context.push<void>(
+          chatContactPath(contact.counterpartId),
+          extra: ChatContactEntry(account, contact),
+        ),
+      );
     }
   }
 
   Future<void> _clearConversation(ChatConversation conversation) async {
-    if (opening != null || upgrading) return;
+    if (opening || upgrading) return;
     final inbox = context.read<ChatInboxCubit>();
     final account = inbox.account;
     if (account == null) return;
@@ -340,8 +352,39 @@ class _ChatConversationsPageState extends State<ChatConversationsPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: nexLingoAppBar(context, title: Text(context.l10n.chatTitle)),
+    appBar: nexLingoAppBar(
+      context,
+      title: Text(context.l10n.chatTitle),
+      actions: [
+        if (!checkingAccess &&
+            !accessFailed &&
+            context.read<ChatInboxCubit>().canCreateGroup)
+          IconButton(
+            tooltip: context.l10n.chatCreateGroup,
+            icon: const Icon(Icons.group_add_outlined),
+            onPressed: () async {
+              final inbox = context.read<ChatInboxCubit>();
+              final account = inbox.account;
+              final group = await editChatGroup(
+                context,
+                inbox.repository,
+                contacts: inbox.state.contacts,
+              );
+              if (!mounted || account != inbox.account || group == null) return;
+              inbox.changed();
+              _open(ChatThread(conversation: group));
+            },
+          ),
+      ],
+    ),
     body: BlocConsumer<ChatInboxCubit, ChatInboxState>(
+      buildWhen: (a, b) =>
+          a.conversations != b.conversations ||
+          a.contacts != b.contacts ||
+          a.loading != b.loading ||
+          a.loadingContacts != b.loadingContacts ||
+          a.failure != b.failure ||
+          a.contactsFailure != b.contactsFailure,
       listenWhen: (a, b) =>
           a.failure != b.failure || a.contactsFailure != b.contactsFailure,
       listener: (_, state) => _failure(state),
@@ -359,6 +402,9 @@ class _ChatConversationsPageState extends State<ChatConversationsPage> {
         final threads = state.loading && !state.loaded
             ? <ChatThread>[]
             : state.threads;
+        final indices = {
+          for (var i = 0; i < threads.length; i++) ValueKey(threads[i].key): i,
+        };
         return NexLingoRefreshIndicator(
           onRefresh: _refresh,
           child: NotificationListener<ScrollNotification>(
@@ -372,13 +418,7 @@ class _ChatConversationsPageState extends State<ChatConversationsPage> {
             },
             child: ListView.builder(
               key: const PageStorageKey('chatInboxList'),
-              findChildIndexCallback: (key) {
-                final index = threads.indexWhere(
-                  (thread) =>
-                      ValueKey('teacher-${thread.counterpartId}') == key,
-                );
-                return index < 0 ? null : index;
-              },
+              findChildIndexCallback: (key) => indices[key],
               physics: const AlwaysScrollableScrollPhysics(),
               itemCount: threads.isEmpty
                   ? 1
@@ -432,7 +472,7 @@ class _ChatConversationsPageState extends State<ChatConversationsPage> {
                 }
                 final thread = threads[index];
                 return _ChatThreadRow(
-                  key: ValueKey('teacher-${thread.counterpartId}'),
+                  key: ValueKey(thread.key),
                   thread: thread,
                   onTap: () => _open(thread),
                   onLongPress: thread.conversation == null
@@ -488,9 +528,20 @@ class _ChatThreadRow extends StatelessWidget {
                   children: [
                     Row(
                       children: [
+                        if (c?.isGroup == true) ...[
+                          Icon(
+                            Icons.groups_outlined,
+                            size: 19,
+                            color: theme.colorScheme.primary,
+                            semanticLabel: context.l10n.chatGroup,
+                          ),
+                          const SizedBox(width: 6),
+                        ],
                         Expanded(
                           child: Text(
-                            thread.name,
+                            thread.name.isEmpty
+                                ? context.l10n.chatGroup
+                                : thread.name,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.titleSmall?.copyWith(
@@ -620,6 +671,7 @@ class _ChatContactPageState extends State<ChatContactPage> {
           loading = false;
         });
       } else {
+        inbox.changed();
         context.pushReplacement(
           chatDetailPath(conversation.id),
           extra: ChatConversationEntry(account, conversation),
@@ -739,6 +791,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   final viewport = GlobalKey();
   final incomingKeys = <int, GlobalKey>{};
   ChatImage? image;
+  ChatMessage? reply;
   bool choosing = false, foreground = true;
   bool _upgrading = false;
   int unseen = 0;
@@ -808,7 +861,13 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   }
 
   void _changed(ChatDetailState state) {
+    if (reply != null) {
+      reply = state.messages
+          .where((m) => m.id == reply!.id && m.actionable)
+          .firstOrNull;
+    }
     if (state.conversation == null && !state.loading) {
+      reply = null;
       image = null;
       text.clear();
       incomingKeys.clear();
@@ -849,7 +908,15 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   Future<void> _pick() async {
     if (choosing || cubit.state.conversation?.canSend != true) return;
     setState(() => choosing = true);
-    final result = await cubit.repository.chooseImage();
+    final file = await showChatAttachmentPicker(context);
+    if (!mounted) return;
+    if (file == null || cubit.state.conversation?.canSend != true) {
+      setState(() => choosing = false);
+      return;
+    }
+    final result = file
+        ? await cubit.repository.chooseFile()
+        : await cubit.repository.chooseImage();
     if (!mounted) return;
     setState(() {
       choosing = false;
@@ -863,8 +930,9 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   }
 
   void _send() {
-    if (text.text.trim().isEmpty) return;
-    if (cubit.send(text.text, image: image)) {
+    if (text.text.trim().isEmpty && image == null) return;
+    if (cubit.send(text.text, image: image, replyTo: reply)) {
+      reply = null;
       text.clear();
       setState(() => image = null);
     } else {
@@ -904,7 +972,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       final l = context.l10n, c = state.conversation;
       final canCompose = c?.canSend == true && !state.loading;
       final latestOwnIndex = state.messages.lastIndexWhere(
-        (message) => message.mine,
+        (message) => message.mine && !message.isSystem,
       );
       return Scaffold(
         backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
@@ -912,6 +980,32 @@ class _ChatDetailPageState extends State<ChatDetailPage>
           context,
           name: c?.counterpartName,
           avatar: c?.counterpartAvatar,
+          actions: [
+            if (c != null)
+              IconButton(
+                tooltip: l.chatSearch,
+                icon: const Icon(Icons.search),
+                onPressed: () => showChatSearch(context, cubit),
+              ),
+            if (c != null && c.isGroup)
+              IconButton(
+                tooltip: l.chatMembers,
+                icon: const Icon(Icons.group_outlined),
+                onPressed: () async {
+                  final left = await showChatGroup(context, cubit);
+                  if (!left ||
+                      !context.mounted ||
+                      ModalRoute.isCurrentOf(context) != true) {
+                    return;
+                  }
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go(chatListPath);
+                  }
+                },
+              ),
+          ],
         ),
         body: SafeArea(
           top: false,
@@ -1014,8 +1108,23 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                                       ? c.counterpartAvatar
                                       : null,
                                   message: m,
-                                  onLongPress: () =>
-                                      showChatMessageActions(context, cubit, m),
+                                  onLongPress: () => showChatMessageActions(
+                                    context,
+                                    cubit,
+                                    m,
+                                    onReply: (message) {
+                                      if (mounted) {
+                                        setState(() => reply = message);
+                                      }
+                                    },
+                                  ),
+                                  onReplyTap: m.replyTo == null
+                                      ? null
+                                      : () => showChatSearch(
+                                          context,
+                                          cubit,
+                                          target: m.replyTo!.id,
+                                        ),
                                   read:
                                       m.mine &&
                                       m.id != null &&
@@ -1088,25 +1197,54 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                   onPressed: () => context.push('/premium'),
                   child: Text(l.billingBuy),
                 ),
+              if (reply != null && canCompose)
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.reply),
+                  title: Text(
+                    reply!.senderName ?? l.chatReply,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    reply!.content ?? reply!.attachmentName ?? l.chatImage,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: IconButton(
+                    tooltip: l.profileCancel,
+                    icon: const Icon(Icons.close),
+                    onPressed: () => setState(() => reply = null),
+                  ),
+                ),
               if (image != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Row(
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.memory(
-                          image!.bytes,
-                          width: 68,
-                          height: 68,
-                          fit: BoxFit.cover,
-                          cacheWidth: 136,
-                          errorBuilder: (_, _, _) =>
-                              const Icon(Icons.broken_image_outlined),
+                      if (!image!.isImage)
+                        Expanded(
+                          child: Text(
+                            image!.name!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        )
+                      else
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.memory(
+                            image!.bytes,
+                            width: 68,
+                            height: 68,
+                            fit: BoxFit.cover,
+                            cacheWidth: 136,
+                            errorBuilder: (_, _, _) =>
+                                const Icon(Icons.broken_image_outlined),
+                          ),
                         ),
-                      ),
                       IconButton(
-                        tooltip: l.chatRemoveImage,
+                        tooltip: l.chatRemoveAttachment,
                         onPressed: () => setState(() => image = null),
                         icon: const Icon(Icons.close),
                       ),
@@ -1116,6 +1254,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
               ChatComposer(
                 controller: text,
                 enabled: canCompose,
+                hasAttachment: image != null,
                 onAttach: canCompose && !choosing ? _pick : null,
                 onSend: _send,
               ),

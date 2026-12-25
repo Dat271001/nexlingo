@@ -445,7 +445,14 @@ void main() {
       final id = cubit.state.messages.last.clientMessageId!;
       cubit.cancelUpload(id);
       repository.pendingUpload!.complete(
-        const Result.success('https://images.example.com/uploaded.png'),
+        const Result.success(
+          ChatAttachment(
+            'https://images.example.com/uploaded.png',
+            'uploaded.png',
+            'IMAGE',
+            3,
+          ),
+        ),
       );
       await chatTick();
       expect(repository.sentIds, isEmpty);

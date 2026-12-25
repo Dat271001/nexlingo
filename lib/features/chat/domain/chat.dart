@@ -22,11 +22,26 @@ final class ChatContact {
   final int? conversationId;
 }
 
+final class ChatMember {
+  const ChatMember(
+    this.id,
+    this.name,
+    this.avatar,
+    this.admin,
+    this.lastReadId,
+  );
+  final int id, lastReadId;
+  final String name;
+  final String? avatar;
+  final bool admin;
+}
+
 final class ChatConversation {
   const ChatConversation({
     required this.id,
     required this.counterpartId,
     required this.counterpartName,
+    this.members = const [],
     this.counterpartEmail,
     this.counterpartAvatar,
     this.counterpartRole,
@@ -37,7 +52,20 @@ final class ChatConversation {
     this.unreadCount = 0,
     this.canSend = false,
   });
-  final int id, counterpartId, unreadCount, clearedBeforeId;
+  final int id, unreadCount, clearedBeforeId;
+  final int? counterpartId;
+  final List<ChatMember> members;
+  bool get isGroup => counterpartId == null;
+  int readByOthers(int userId) {
+    var latest = 0;
+    for (final member in members) {
+      if (member.id != userId && member.lastReadId > latest) {
+        latest = member.lastReadId;
+      }
+    }
+    return latest;
+  }
+
   final String counterpartName;
   final String? counterpartEmail,
       counterpartAvatar,
@@ -49,6 +77,7 @@ final class ChatConversation {
   ChatConversation readOnly() => ChatConversation(
     id: id,
     counterpartId: counterpartId,
+    members: members,
     counterpartName: counterpartName,
     counterpartEmail: counterpartEmail,
     counterpartAvatar: counterpartAvatar,
@@ -89,8 +118,10 @@ final class ChatCourseTeacherEntry {
 enum ChatDelivery { sending, sent, failed }
 
 final class ChatImage {
-  const ChatImage(this.bytes, this.mimeType);
-  static const maxBytes = 5 * 1024 * 1024;
+  const ChatImage(this.bytes, this.mimeType, {this.name});
+  final String? name;
+  bool get isImage => mimeType.startsWith('image/');
+  static const maxBytes = 25 * 1024 * 1024;
   final Uint8List bytes;
   final String mimeType;
 }
@@ -104,6 +135,25 @@ final class ChatUpload {
   }
 }
 
+final class ChatAttachment {
+  const ChatAttachment(this.url, this.name, this.type, this.size);
+  final String url, name, type;
+  final int size;
+}
+
+final class ChatReply {
+  const ChatReply(this.id, this.sender, this.text, {this.deleted = false});
+  final int id;
+  final String? sender, text;
+  final bool deleted;
+  factory ChatReply.fromMessage(ChatMessage message) => ChatReply(
+    message.id!,
+    message.senderName,
+    message.content ?? message.attachmentName,
+    deleted: message.deleted,
+  );
+}
+
 final class ChatMessage {
   const ChatMessage({
     this.id,
@@ -114,6 +164,10 @@ final class ChatMessage {
     this.clientMessageId,
     this.content,
     this.attachmentUrl,
+    this.attachmentName,
+    this.attachmentType,
+    this.attachmentSize,
+    this.replyTo,
     this.createdAt,
     this.editedAt,
     this.deleted = false,
@@ -133,6 +187,9 @@ final class ChatMessage {
       clientMessageId,
       content,
       attachmentUrl;
+  final String? attachmentName, attachmentType;
+  final int? attachmentSize;
+  final ChatReply? replyTo;
   final DateTime? createdAt, editedAt;
   final bool mine, uncertain, deleted, isSystem;
   bool get actionable =>
@@ -141,27 +198,36 @@ final class ChatMessage {
   final ChatImage? localImage;
   final double? uploadProgress;
   final AppFailure? failure;
-  String get key => clientMessageId ?? 'server-$id';
-  ChatMessage withClientMessageId(String? clientId) => ChatMessage(
-    id: id,
-    conversationId: conversationId,
-    senderId: senderId,
-    senderName: senderName,
-    senderAvatar: senderAvatar,
-    clientMessageId: clientMessageId ?? clientId,
-    content: content,
-    attachmentUrl: attachmentUrl,
-    createdAt: createdAt,
-    editedAt: editedAt,
-    deleted: deleted,
-    isSystem: isSystem,
-    mine: mine,
-    delivery: delivery,
-    localOrder: localOrder,
-  );
+  String get key => mine ? clientMessageId ?? 'server-$id' : 'server-$id';
+  ChatMessage withClientMessageId(String? clientId, {ChatReply? reply}) =>
+      ChatMessage(
+        id: id,
+        conversationId: conversationId,
+        senderId: senderId,
+        senderName: senderName,
+        senderAvatar: senderAvatar,
+        clientMessageId: clientMessageId ?? clientId,
+        content: content,
+        attachmentUrl: attachmentUrl,
+        attachmentName: attachmentName,
+        attachmentType: attachmentType,
+        attachmentSize: attachmentSize,
+        replyTo: reply ?? replyTo,
+        createdAt: createdAt,
+        editedAt: editedAt,
+        deleted: deleted,
+        isSystem: isSystem,
+        mine: mine,
+        delivery: delivery,
+        localImage: localImage,
+        uploadProgress: uploadProgress,
+        uncertain: uncertain,
+        failure: failure,
+        localOrder: localOrder,
+      );
   ChatMessage pending({
     ChatDelivery? delivery,
-    String? attachmentUrl,
+    ChatAttachment? attachment,
     double? progress,
     bool uncertain = false,
     AppFailure? failure,
@@ -173,7 +239,11 @@ final class ChatMessage {
     senderAvatar: senderAvatar,
     clientMessageId: clientMessageId,
     content: content,
-    attachmentUrl: attachmentUrl ?? this.attachmentUrl,
+    attachmentUrl: attachment?.url ?? attachmentUrl,
+    attachmentName: attachment?.name ?? attachmentName,
+    attachmentType: attachment?.type ?? attachmentType,
+    attachmentSize: attachment?.size ?? attachmentSize,
+    replyTo: replyTo,
     createdAt: createdAt,
     editedAt: editedAt,
     deleted: deleted,
@@ -213,6 +283,14 @@ abstract interface class ChatRepository {
   Future<Result<ChatPage>> conversations({int page = 0});
   Future<Result<ChatConversation>> conversation(int id);
   Future<Result<void>> clearConversation(int id);
+  Future<Result<bool>> canAccess();
+  Future<Result<List<ChatMessage>>> search(int id, String query);
+  Future<Result<List<ChatMessage>>> around(int id, int messageId);
+  Future<Result<ChatConversation>> createGroup(String name, List<int> members);
+  Future<Result<ChatConversation>> renameGroup(int id, String name);
+  Future<Result<ChatConversation>> groupAvatar(int id, String? url);
+  Future<Result<ChatConversation>> addMembers(int id, List<int> members);
+  Future<Result<void>> removeMember(int id, int userId);
   Future<Result<ChatConversation>> open(ChatContact contact);
   Future<Result<List<ChatMessage>>> messages(int id, {int? before, int? after});
   Future<Result<ChatMessage>> send(
@@ -220,6 +298,8 @@ abstract interface class ChatRepository {
     required String clientMessageId,
     String? content,
     String? attachmentUrl,
+    ChatAttachment? attachment,
+    int? replyToId,
   });
   Future<Result<ChatMessage>> editMessage(int messageId, String content);
   Future<Result<ChatMessage>> recallMessage(int messageId);
@@ -227,7 +307,8 @@ abstract interface class ChatRepository {
   Future<Result<int>> unread();
   Future<Result<RealtimeTicket>> ticket();
   Future<Result<ChatImage?>> chooseImage();
-  Future<Result<String>> upload(
+  Future<Result<ChatImage?>> chooseFile();
+  Future<Result<ChatAttachment>> upload(
     ChatImage image, {
     required void Function(double) onProgress,
     ChatUpload? operation,
@@ -279,5 +360,5 @@ bool validChatEdit(String text) =>
     text.trim().isNotEmpty && text.length <= 2000;
 
 bool validChatContent(String? content, {bool hasImage = false}) =>
-    (content?.runes.length ?? 0) <= 2000 &&
+    (content?.trim().length ?? 0) <= 2000 &&
     (content?.trim().isNotEmpty == true || hasImage);

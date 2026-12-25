@@ -12,8 +12,11 @@ final class ChatThread {
   const ChatThread({this.conversation, this.contact});
   final ChatConversation? conversation;
   final ChatContact? contact;
-  int get counterpartId =>
-      conversation?.counterpartId ?? contact!.counterpartId;
+  int? get counterpartId =>
+      conversation?.counterpartId ?? contact?.counterpartId;
+  String get key => conversation?.isGroup == true
+      ? 'group-${conversation!.id}'
+      : 'teacher-$counterpartId';
   String get name => conversation?.counterpartName ?? contact!.fullName;
   String? get avatar => conversation?.counterpartAvatar ?? contact?.avatarUrl;
 }
@@ -50,7 +53,7 @@ final class ChatInboxState {
     final seen = <int>{};
     return [
       for (final conversation in conversations)
-        if (seen.add(conversation.counterpartId))
+        if (conversation.isGroup || seen.add(conversation.counterpartId!))
           ChatThread(
             conversation: conversation,
             contact: contactsById[conversation.counterpartId],
@@ -102,6 +105,7 @@ final class ChatInboxCubit extends Cubit<ChatInboxState> {
   final BillingRepository? billing;
   late final StreamSubscription<ChatEvent> _subscription;
   String? account;
+  bool canCreateGroup = false;
   int _generation = 0;
   int _listRevision = 0;
   final _clearing = <int>{};
@@ -130,7 +134,9 @@ final class ChatInboxCubit extends Cubit<ChatInboxState> {
     };
   }
 
-  void bind(String? accountId) {
+  void bind(String? accountId, {String? role}) {
+    canCreateGroup =
+        accountId != null && (role == 'TEACHER' || role == 'ADMIN');
     if (accountId == account || isClosed) return;
     _generation++;
     _connectionRelease?.cancel();
@@ -154,6 +160,16 @@ final class ChatInboxCubit extends Cubit<ChatInboxState> {
 
   bool _current(int generation) =>
       !isClosed && account != null && generation == _generation;
+
+  Future<Result<bool>> canOpenInbox() async {
+    final generation = _generation;
+    final entry = canCreateGroup
+        ? const Result<bool>.success(true)
+        : await canEnter();
+    if (!_current(generation) || entry.dataOrNull != false) return entry;
+    // Former subscribers can still read their own history.
+    return repository.canAccess();
+  }
 
   Future<Result<bool>> canEnter() {
     if (account == null || isClosed) {
@@ -446,7 +462,9 @@ final class ChatInboxCubit extends Cubit<ChatInboxState> {
     final result = await repository.unread();
     if (!_current(generation)) return;
     _counting = false;
-    if (result.isSuccess) emit(state.copy(unread: result.dataOrNull));
+    if (result.isSuccess && result.dataOrNull != state.unread) {
+      emit(state.copy(unread: result.dataOrNull, failure: state.failure));
+    }
     if (_countAgain) {
       _countAgain = false;
       unawaited(refreshUnread());
@@ -460,11 +478,14 @@ final class ChatInboxCubit extends Cubit<ChatInboxState> {
     _refreshTimer = Timer(const Duration(milliseconds: 180), () {
       if (account == null || isClosed) return;
       unawaited(refreshUnread());
-      if (state.loaded) unawaited(load());
+      if (state.loaded || state.loading || state.failure != null) {
+        unawaited(load());
+      }
     });
   }
 
   void _event(ChatEvent event) {
+    if (event is ChatReadEvent && event.userId.toString() != account) return;
     if (event is ChatMessageEvent ||
         event is ChatReadEvent ||
         event is ChatRefreshEvent ||
