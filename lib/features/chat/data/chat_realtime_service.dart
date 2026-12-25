@@ -267,7 +267,7 @@ final class ChatRealtimeService implements ChatRealtime, TutorRealtime {
         final data = ChatMapper.object(event['data']);
         parsed = ChatReadEvent(
           ChatMapper.realtimeId(data['conversationId']),
-          ChatMapper.realtimeId(data['userId']),
+          ChatMapper.realtimeId(data['readerId'] ?? data['userId']),
           ChatMapper.realtimeId(data['lastReadMessageId']),
         );
       }

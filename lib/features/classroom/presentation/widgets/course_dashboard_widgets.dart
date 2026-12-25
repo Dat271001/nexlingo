@@ -408,27 +408,44 @@ final class EnrolledCourseItem extends StatelessWidget {
                     MediaQuery.textScalerOf(context).scale(14) > 21;
                 final level = course.cefr?.trim();
                 final hasLevel = level?.isNotEmpty == true;
-                final cover = course.thumbnailUrl != null
-                    ? AppNetworkImage(
-                        url: course.thumbnailUrl,
-                        width: largeText ? 48 : 64,
-                        height: largeText ? 56 : 76,
-                        borderRadius: BorderRadius.circular(AppRadius.small),
-                      )
-                    : Container(
-                        width: 56,
-                        height: 64,
-                        decoration: BoxDecoration(
-                          color: colors.primary.withValues(alpha: .07),
+                final thumbnail = course.thumbnailUrl?.trim();
+                final hasImage = thumbnail?.isNotEmpty == true;
+                final teacher = course.teacherName?.trim();
+                final secondary = theme.textTheme.bodySmall!.copyWith(
+                  color: colors.onSurfaceVariant,
+                );
+                final statusStyle = theme.textTheme.labelMedium!.copyWith(
+                  color: course.isEnded
+                      ? colors.onSurfaceVariant
+                      : colors.primary,
+                );
+                final status = course.isEnded
+                    ? context.l10n.coursesEnded
+                    : course.active && course.status == 'IN_PROGRESS'
+                    ? context.l10n.coursesLearning
+                    : '';
+                final cover = SizedBox(
+                  width: largeText ? 48 : 64,
+                  height: largeText ? 56 : 76,
+                  child: hasImage
+                      ? AppNetworkImage(
+                          url: thumbnail,
                           borderRadius: BorderRadius.circular(AppRadius.small),
-                        ),
-                        child: Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(4),
+                        )
+                      : hasLevel
+                      ? Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: colors.primary.withValues(alpha: .07),
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.small,
+                            ),
+                          ),
+                          child: Center(
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
-                                level ?? '',
+                                level!,
                                 style: theme.textTheme.titleLarge?.copyWith(
                                   fontWeight: FontWeight.w700,
                                   color: colors.primary,
@@ -436,28 +453,28 @@ final class EnrolledCourseItem extends StatelessWidget {
                               ),
                             ),
                           ),
-                        ),
-                      );
-                final teacher = course.teacherName?.trim();
+                        )
+                      : null,
+                );
                 final information = Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      course.name,
-                      style: theme.textTheme.titleMedium?.copyWith(
+                    _CourseTextSlot(
+                      text: course.name,
+                      lines: 2,
+                      style: theme.textTheme.titleMedium!.copyWith(
                         fontWeight: FontWeight.w700,
                         color: colors.onSurface,
                       ),
                     ),
-                    if (teacher?.isNotEmpty == true) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        '${context.l10n.classroomTeacher}: $teacher',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+                    const SizedBox(height: 6),
+                    _CourseTextSlot(
+                      text: teacher?.isNotEmpty == true
+                          ? '${context.l10n.classroomTeacher}: $teacher'
+                          : '',
+                      lines: 1,
+                      style: secondary,
+                    ),
                   ],
                 );
                 return Column(
@@ -466,10 +483,8 @@ final class EnrolledCourseItem extends StatelessWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (course.thumbnailUrl != null || hasLevel) ...[
-                          cover,
-                          const SizedBox(width: 12),
-                        ],
+                        cover,
+                        const SizedBox(width: 12),
                         Expanded(child: information),
                         const SizedBox(width: 8),
                         Padding(
@@ -488,49 +503,51 @@ final class EnrolledCourseItem extends StatelessWidget {
                       color: colors.outlineVariant.withValues(alpha: .45),
                     ),
                     const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                    Row(
                       children: [
-                        if (hasLevel && course.thumbnailUrl != null)
-                          _CourseBadge(label: level!),
-                        if (course.isEnded ||
-                            course.active && course.status == 'IN_PROGRESS')
-                          Text(
-                            course.isEnded
-                                ? context.l10n.coursesEnded
-                                : context.l10n.coursesLearning,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: course.isEnded
-                                  ? colors.onSurfaceVariant
-                                  : colors.primary,
+                        if (hasLevel && hasImage) ...[
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: _CourseBadge(label: level!),
                             ),
                           ),
+                          const SizedBox(width: 10),
+                        ],
+                        Expanded(
+                          flex: 3,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: _CourseTextSlot(
+                              text: status,
+                              lines: 1,
+                              style: statusStyle,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
-                    if (dates.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+                    const SizedBox(height: 8),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (dates.isNotEmpty) ...[
                           Icon(
                             Icons.calendar_today_outlined,
                             size: 14,
                             color: colors.onSurfaceVariant,
                           ),
                           const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              dates,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
                         ],
-                      ),
-                    ],
+                        Expanded(
+                          child: _CourseTextSlot(
+                            text: dates,
+                            lines: largeText ? 2 : 1,
+                            style: secondary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 );
               },
@@ -817,7 +834,7 @@ final class _CourseSummary extends StatelessWidget {
     final summary = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _CatalogTextSlot(
+        _CourseTextSlot(
           text: name,
           lines: 1,
           style: theme.textTheme.titleMedium!.copyWith(
@@ -825,7 +842,7 @@ final class _CourseSummary extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        _CatalogTextSlot(
+        _CourseTextSlot(
           text: teacher?.isNotEmpty == true
               ? '${context.l10n.classroomTeacher}: $teacher'
               : '',
@@ -864,10 +881,10 @@ final class _CourseSummary extends StatelessWidget {
   }
 }
 
-// Reserve the same text lines in each catalog card; the existing detail route
+// Reserve the same text lines in each course card; the existing detail route
 // provides full text. Height follows accessibility scaling rather than pixels.
-final class _CatalogTextSlot extends StatelessWidget {
-  const _CatalogTextSlot({
+final class _CourseTextSlot extends StatelessWidget {
+  const _CourseTextSlot({
     required this.text,
     required this.lines,
     required this.style,
@@ -883,12 +900,14 @@ final class _CatalogTextSlot extends StatelessWidget {
             (style.height ?? 1.4) *
             lines +
         2,
-    child: Text(
-      text,
-      maxLines: lines,
-      overflow: TextOverflow.ellipsis,
-      style: style,
-    ),
+    child: text.isEmpty
+        ? null
+        : Text(
+            text,
+            maxLines: lines,
+            overflow: TextOverflow.ellipsis,
+            style: style,
+          ),
   );
 }
 

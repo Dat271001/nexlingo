@@ -35,6 +35,115 @@ Map<String, dynamic> messageJson(int id) => {
 };
 void main() {
   test(
+    'group without counterpart does not invalidate the rest of the inbox',
+    () {
+      final page = ChatMapper.page({
+        'currentPage': 0,
+        'totalPages': 1,
+        'pageSize': 20,
+        'totalElements': 3,
+        'content': [
+          conversationJson(1),
+          for (final id in [15, 16])
+            {
+              'id': id,
+              'type': 'GROUP',
+              'name': 'Class $id',
+              'avatarUrl': 'image',
+              'canSend': true,
+              'members': [
+                {'userId': 15, 'fullName': 'John', 'memberRole': 'ADMIN'},
+              ],
+            },
+        ],
+      });
+      expect(page.items.first.isGroup, isFalse);
+      expect(page.items.last.counterpartName, 'Class 16');
+      expect(page.items.last.members.single.admin, isTrue);
+      expect(page.items.last.readOnly().isGroup, isTrue);
+      expect(page.items.last.readOnly().canSend, isFalse);
+      expect(
+        () => ChatMapper.conversation({'id': 1, 'type': 'DIRECT'}),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test(
+    'authorized group, reply, attachment and search requests use chat contracts',
+    () async {
+      final group = {'type': 'GROUP', 'id': 1, 'name': 'English'};
+      final reply = {
+        ...messageJson(9),
+        'replyTo': {'id': 7, 'senderName': 'A', 'content': 'original'},
+      };
+      final adapter = FakeDioAdapter(
+        responseData: (r) => {
+          'success': true,
+          'data': r.path.endsWith('/access')
+              ? {'canAccess': true, 'canSend': false}
+              : r.path.endsWith('/search')
+              ? [reply]
+              : r.path.endsWith('/around')
+              ? {
+                  'messages': [reply],
+                }
+              : r.path.endsWith('/messages')
+              ? reply
+              : group,
+        },
+      );
+      final repo = ChatRepositoryImpl(
+        Dio()..httpClientAdapter = adapter,
+        TokenManager(FakeTokenStorage()),
+      );
+      expect((await repo.canAccess()).dataOrNull, isTrue);
+      expect(
+        (await repo.createGroup(' Class ', [2, 3])).dataOrNull!.isGroup,
+        isTrue,
+      );
+      expect(adapter.requests.last.data, {
+        'name': 'Class',
+        'memberIds': [2, 3],
+      });
+      await repo.addMembers(1, [4]);
+      expect(adapter.requests.last.path, '/api/v1/chat/groups/1/members');
+      await repo.renameGroup(1, 'English');
+      expect(adapter.requests.last.method, 'PATCH');
+      await repo.groupAvatar(1, null);
+      expect(adapter.requests.last.data, {'avatarUrl': null});
+      await repo.removeMember(1, 56);
+      expect(adapter.requests.last.path, '/api/v1/chat/groups/1/members/56');
+      expect(adapter.requests.last.method, 'DELETE');
+      final sent = await repo.send(
+        1,
+        clientMessageId: reply['clientMessageId'] as String,
+        replyToId: 7,
+        attachment: const ChatAttachment(
+          'https://example.org/book.pdf',
+          'book.pdf',
+          'FILE',
+          123,
+        ),
+      );
+      expect(sent.dataOrNull!.replyTo?.text, 'original');
+      final body = adapter.requests.last.data as Map<String, dynamic>;
+      expect(body['attachmentType'], 'FILE');
+      expect(body['replyToId'], 7);
+      expect((await repo.search(1, ' book ')).dataOrNull!.single.id, 9);
+      expect(adapter.requests.last.queryParameters, {'q': 'book'});
+      expect((await repo.around(1, 9)).dataOrNull!.single.id, 9);
+      expect((await repo.around(1, 8)).isFailure, isTrue);
+      expect((await repo.search(2, 'book')).isFailure, isTrue);
+      expect(
+        adapter.requests.every(
+          (request) => request.extra['privatePayload'] == true,
+        ),
+        isTrue,
+      );
+    },
+  );
+  test(
     'clearing a conversation uses DELETE without a body and accepts null data',
     () async {
       final adapter = FakeDioAdapter(

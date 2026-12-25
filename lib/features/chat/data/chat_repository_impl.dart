@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:file_selector/file_selector.dart';
+import 'package:mime/mime.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
@@ -105,7 +107,7 @@ final class ChatRepositoryImpl implements ChatRepository {
       }
       final body = error.response?.data;
       final code = body is Map ? body['code'] : null;
-      if (code is int && code >= 9451 && code <= 9457) {
+      if (code is int && code >= 9451 && code <= 9466) {
         return Result.failure(issue(code));
       }
       final timeout = {
@@ -170,6 +172,78 @@ final class ChatRepositoryImpl implements ChatRepository {
   }
 
   @override
+  Future<Result<bool>> canAccess() => _call(
+    'GET',
+    '/api/v1/chat/access',
+    (value) => ChatMapper.object(value)['canAccess'] as bool,
+  );
+
+  List<ChatMessage> _messages(int id, Object? value) {
+    final messages = ChatMapper.list(value).map(ChatMapper.message).toList();
+    if (messages.any((m) => m.conversationId != id)) {
+      throw const FormatException('Conversation mismatch');
+    }
+    return messages;
+  }
+
+  @override
+  Future<Result<List<ChatMessage>>> search(int id, String query) => _call(
+    'GET',
+    '/api/v1/chat/conversations/$id/messages/search',
+    (value) => _messages(id, value),
+    query: {'q': query.trim()},
+  );
+
+  @override
+  Future<Result<List<ChatMessage>>> around(int id, int messageId) => _call(
+    'GET',
+    '/api/v1/chat/conversations/$id/messages/around',
+    (value) {
+      final messages = _messages(id, ChatMapper.object(value)['messages']);
+      if (!messages.any((m) => m.id == messageId)) {
+        throw const FormatException('Missing message');
+      }
+      return messages;
+    },
+    query: {'messageId': messageId},
+  );
+
+  Future<Result<ChatConversation>> _group(
+    String method,
+    String path,
+    Map<String, Object?> data, {
+    int? id,
+  }) => _call(method, '/api/v1/chat/groups$path', (value) {
+    final group = ChatMapper.conversation(value);
+    if (!group.isGroup || (id != null && group.id != id)) {
+      throw const FormatException('Invalid chat group');
+    }
+    return group;
+  }, data: data);
+
+  @override
+  Future<Result<ChatConversation>> createGroup(
+    String name,
+    List<int> members,
+  ) => _group('POST', '', {'name': name.trim(), 'memberIds': members});
+
+  @override
+  Future<Result<ChatConversation>> renameGroup(int id, String name) =>
+      _group('PATCH', '/$id', {'name': name.trim()}, id: id);
+
+  @override
+  Future<Result<ChatConversation>> groupAvatar(int id, String? url) =>
+      _group('PATCH', '/$id/avatar', {'avatarUrl': url}, id: id);
+
+  @override
+  Future<Result<ChatConversation>> addMembers(int id, List<int> members) =>
+      _group('POST', '/$id/members', {'memberIds': members}, id: id);
+
+  @override
+  Future<Result<void>> removeMember(int id, int userId) =>
+      _call<void>('DELETE', '/api/v1/chat/groups/$id/members/$userId', (_) {});
+
+  @override
   Future<Result<ChatPage>> conversations({int page = 0}) => _call(
     'GET',
     '/api/v1/chat/conversations',
@@ -231,10 +305,7 @@ final class ChatRepositoryImpl implements ChatRepository {
     'GET',
     '/api/v1/chat/conversations/$id/messages',
     (v) {
-      final messages = ChatMapper.list(v).map(ChatMapper.message).toList();
-      if (messages.any((m) => m.conversationId != id)) {
-        throw const FormatException('Conversation mismatch');
-      }
+      final messages = _messages(id, v);
       messages.sort((a, b) => a.id!.compareTo(b.id!));
       return List.unmodifiable(messages);
     },
@@ -246,7 +317,10 @@ final class ChatRepositoryImpl implements ChatRepository {
     required String clientMessageId,
     String? content,
     String? attachmentUrl,
+    ChatAttachment? attachment,
+    int? replyToId,
   }) {
+    attachmentUrl = attachment?.url ?? attachmentUrl;
     if (!validChatContent(content, hasImage: attachmentUrl != null)) {
       return Future.value(Result.failure(issue(9454)));
     }
@@ -265,6 +339,12 @@ final class ChatRepositoryImpl implements ChatRepository {
         'clientMessageId': clientMessageId,
         'content': content,
         'attachmentUrl': attachmentUrl,
+        if (attachment != null) ...{
+          'attachmentType': attachment.type,
+          'attachmentName': attachment.name,
+          'attachmentSize': attachment.size,
+        },
+        'replyToId': ?replyToId,
       },
     );
   }
@@ -329,19 +409,81 @@ final class ChatRepositoryImpl implements ChatRepository {
   }
 
   @override
-  Future<Result<String>> upload(
+  Future<Result<ChatImage?>> chooseFile() async {
+    final generation = _generation, rev = revision;
+    const allowed = XTypeGroup(
+      label: 'Chat',
+      extensions: [
+        'jpg',
+        'jpeg',
+        'png',
+        'gif',
+        'webp',
+        'bmp',
+        'mp3',
+        'mp4',
+        'pdf',
+        'doc',
+        'docx',
+        'xls',
+        'xlsx',
+        'ppt',
+        'pptx',
+      ],
+      mimeTypes: [
+        'image/*',
+        'audio/mpeg',
+        'video/mp4',
+        'application/pdf',
+        'application/msword',
+        'application/vnd.ms-excel',
+        'application/vnd.ms-powerpoint',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      ],
+    );
+    try {
+      final file = await openFile(acceptedTypeGroups: [allowed]);
+      if (file == null) return const Result.success(null);
+      final name = file.name;
+      if (!allowed.extensions!.contains(name.split('.').last.toLowerCase()) ||
+          await file.length() > ChatImage.maxBytes) {
+        return Result.failure(issue(9458));
+      }
+      final bytes = await file.readAsBytes();
+      if (generation != _generation || rev != revision) {
+        return const Result.failure(_expired);
+      }
+      if (bytes.isEmpty || bytes.length > ChatImage.maxBytes) {
+        return Result.failure(issue(9458));
+      }
+      return Result.success(
+        ChatImage(
+          bytes,
+          lookupMimeType(name) ?? 'application/octet-stream',
+          name: name,
+        ),
+      );
+    } on Exception {
+      return Result.failure(issue(9458));
+    }
+  }
+
+  @override
+  Future<Result<ChatAttachment>> upload(
     ChatImage image, {
     required void Function(double) onProgress,
     ChatUpload? operation,
   }) {
     if (image.bytes.isEmpty ||
         image.bytes.length > ChatImage.maxBytes ||
-        !image.mimeType.startsWith('image/')) {
+        (!image.isImage && image.name == null)) {
       return Future.value(Result.failure(issue(9454)));
     }
     return _call(
       'POST',
-      '/api/v1/upload-image',
+      '/api/v1/chat/upload',
       (v) {
         final url = ChatMapper.text(ChatMapper.object(v)['url']);
         final uri = url == null ? null : Uri.tryParse(url);
@@ -351,12 +493,23 @@ final class ChatRepositoryImpl implements ChatRepository {
             uri.userInfo.isNotEmpty) {
           throw const FormatException('Invalid attachment URL');
         }
-        return url!;
+        final file = ChatMapper.object(v);
+        final type = ChatMapper.text(file['type']);
+        if (!const {'IMAGE', 'FILE', 'AUDIO', 'VIDEO'}.contains(type)) {
+          throw const FormatException('Invalid chat attachment');
+        }
+        return ChatAttachment(
+          url!,
+          ChatMapper.text(file['name']) ?? image.name ?? 'image',
+          type!,
+          ChatMapper.integer(file['size'], min: 1),
+        );
       },
       data: FormData.fromMap({
         'file': MultipartFile.fromBytes(
           image.bytes,
-          filename: 'chat-image.${image.mimeType.split('/').last}',
+          filename:
+              image.name ?? 'chat-image.${image.mimeType.split('/').last}',
           contentType: DioMediaType.parse(image.mimeType),
         ),
       }),

@@ -306,7 +306,11 @@ void main() {
       socket.controller.add(
         jsonEncode({
           'type': 'chat.read',
-          'data': {'conversationId': 1, 'userId': 15, 'lastReadMessageId': 90},
+          'data': {
+            'conversationId': 1,
+            'readerId': 15,
+            'lastReadMessageId': 90,
+          },
         }),
       );
       expect(events.whereType<ChatMessageEvent>().length, 1);

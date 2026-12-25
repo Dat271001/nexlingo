@@ -72,6 +72,7 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
          ),
        ) {
     _subscription = realtime.events.listen(_event);
+    if (state.conversation case final initial?) applyConversation(initial);
   }
   final ChatRepository repository;
   final ChatRealtime realtime;
@@ -108,7 +109,7 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
         emit(state.copy(loading: false, failure: conversation.failureOrNull));
         return;
       }
-      _applyConversation(conversation.dataOrNull!);
+      applyConversation(conversation.dataOrNull!);
     }
     final result = await repository.messages(conversationId);
     if (!_current(generation)) return;
@@ -130,12 +131,19 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
     }
   }
 
-  void _applyConversation(ChatConversation conversation) {
+  void applyConversation(ChatConversation conversation) {
+    if (!_sessionActive || isClosed || conversation.id != conversationId) {
+      return;
+    }
     final cutoff = conversation.clearedBeforeId;
     if (cutoff < (state.conversation?.clearedBeforeId ?? 0)) return;
     emit(
       state.copy(
         conversation: conversation,
+        counterpartReadId: max(
+          state.counterpartReadId,
+          conversation.readByOthers(userId),
+        ),
         messages: cutoff == 0
             ? null
             : List.unmodifiable(
@@ -158,7 +166,7 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
       final result = await repository.conversation(conversationId);
       if (!_current(generation)) return;
       if (result.isSuccess) {
-        _applyConversation(result.dataOrNull!);
+        applyConversation(result.dataOrNull!);
       } else {
         if (_conversationUnavailable(result.failureOrNull!)) return;
         emit(state.copy(failure: result.failureOrNull));
@@ -249,6 +257,7 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
   }
 
   void _merge(List<ChatMessage> incoming, ChatChange change) {
+    if (incoming.isEmpty) return;
     final values = [...state.messages];
     var modified = false;
     for (final message in incoming) {
@@ -262,6 +271,7 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
             (m) =>
                 m.id == message.id ||
                 message.clientMessageId != null &&
+                    m.senderId == message.senderId &&
                     m.clientMessageId == message.clientMessageId,
           )
           .toList();
@@ -295,6 +305,22 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
       }
     }
     if (!modified) return;
+    final updated = {
+      for (final m in values)
+        if (m.deleted || m.editedAt != null) m.id: m,
+    };
+    if (updated.isNotEmpty) {
+      for (var i = 0; i < values.length; i++) {
+        final message = values[i];
+        final parent = updated[message.replyTo?.id];
+        if (parent != null && message.replyTo?.deleted == false) {
+          values[i] = message.withClientMessageId(
+            null,
+            reply: ChatReply.fromMessage(parent),
+          );
+        }
+      }
+    }
     values.sort(
       (a, b) => a.id != null && b.id != null
           ? a.id!.compareTo(b.id!)
@@ -354,7 +380,7 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
 
   void _replace(String clientId, ChatMessage Function(ChatMessage) update) {
     final index = state.messages.indexWhere(
-      (m) => m.clientMessageId == clientId,
+      (m) => m.mine && m.clientMessageId == clientId,
     );
     if (index < 0 || state.messages[index].id != null) return;
     final messages = [...state.messages];
@@ -367,9 +393,12 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
     );
   }
 
-  bool send(String text, {ChatImage? image}) {
+  bool send(String text, {ChatImage? image, ChatMessage? replyTo}) {
     if (isClosed ||
         state.conversation?.canSend != true ||
+        (replyTo != null &&
+            (replyTo.conversationId != conversationId ||
+                !replyTo.actionable)) ||
         !validChatContent(text, hasImage: image != null)) {
       return false;
     }
@@ -381,6 +410,8 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
       content: text.trim().isEmpty ? null : text.trim(),
       mine: true,
       createdAt: DateTime.now(),
+      replyTo: replyTo == null ? null : ChatReply.fromMessage(replyTo),
+      attachmentName: image?.name,
       localImage: image,
       delivery: ChatDelivery.sending,
       localOrder: ++_localOrder,
@@ -396,11 +427,13 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
   }
 
   Future<void> retry(String clientId) async {
-    if (_sending.contains(clientId) || state.conversation?.canSend != true) {
+    if (!_sessionActive ||
+        _sending.contains(clientId) ||
+        state.conversation?.canSend != true) {
       return;
     }
     var message = state.messages
-        .where((m) => m.clientMessageId == clientId)
+        .where((m) => m.mine && m.clientMessageId == clientId)
         .firstOrNull;
     if (message == null ||
         message.id != null ||
@@ -408,9 +441,11 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
       return;
     }
     if (message.uncertain) {
+      final generation = _generation;
       await backfill();
+      if (!_current(generation) || state.conversation?.canSend != true) return;
       message = state.messages
-          .where((m) => m.clientMessageId == clientId)
+          .where((m) => m.mine && m.clientMessageId == clientId)
           .firstOrNull;
       if (message == null || message.id != null) return;
     }
@@ -423,15 +458,28 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
     if (!_sending.add(clientId)) return;
     final generation = _generation;
     try {
-      var attachment = message.attachmentUrl;
+      ChatAttachment? attachment;
+      if (message.attachmentUrl != null) {
+        attachment = ChatAttachment(
+          message.attachmentUrl!,
+          message.attachmentName!,
+          message.attachmentType!,
+          message.attachmentSize!,
+        );
+      }
       if (attachment == null && message.localImage != null) {
         final operation = ChatUpload();
         _uploads[clientId] = operation;
+        var lastPercent = -1;
         final upload = await repository.upload(
           message.localImage!,
           operation: operation,
           onProgress: (progress) {
-            if (_current(generation)) {
+            final percent = (progress * 100).floor();
+            if (_current(generation) &&
+                !operation.cancelled &&
+                percent > lastPercent) {
+              lastPercent = percent;
               _replace(clientId, (m) => m.pending(progress: progress));
             }
           },
@@ -444,13 +492,14 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
           return;
         }
         attachment = upload.dataOrNull;
-        _replace(clientId, (m) => m.pending(attachmentUrl: attachment));
+        _replace(clientId, (m) => m.pending(attachment: attachment));
       }
       final result = await repository.send(
         conversationId,
         clientMessageId: clientId,
         content: message.content,
-        attachmentUrl: attachment,
+        attachment: attachment,
+        replyToId: message.replyTo?.id,
       );
       if (!_current(generation)) return;
       if (result.isSuccess) {
@@ -476,7 +525,7 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
   void _failed(String clientId, AppFailure failure) {
     if (_conversationUnavailable(failure)) return;
     if (state.messages.any(
-      (m) => m.clientMessageId == clientId && m.id != null,
+      (m) => m.mine && m.clientMessageId == clientId && m.id != null,
     )) {
       return;
     }
@@ -562,6 +611,7 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
     }
     if (!_sessionActive) return;
     if (event is ChatMessageEvent) {
+      if (event.message.conversationId != conversationId) return;
       if (event.updated &&
           !state.loading &&
           !state.messages.any((m) => m.id == event.message.id)) {
@@ -571,7 +621,11 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
       _merge([event.message], change);
     } else if (event is ChatReadEvent &&
         event.conversationId == conversationId &&
-        event.userId == state.conversation?.counterpartId &&
+        (event.userId == state.conversation?.counterpartId ||
+            state.conversation?.members.any(
+                  (member) => member.id == event.userId,
+                ) ==
+                true) &&
         event.userId != userId) {
       emit(
         state.copy(
@@ -594,6 +648,7 @@ final class ChatDetailCubit extends Cubit<ChatDetailState> {
 
   @override
   Future<void> close() async {
+    _sessionActive = false;
     _generation++;
     _readTimer?.cancel();
     repository.clearSession();

@@ -7,8 +7,11 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_motion.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/features/profile/domain/profile_repository.dart';
+import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/app_network_image.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_bottom_sheet.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../domain/chat.dart';
 
 String chatError(BuildContext context, AppFailure failure) {
@@ -18,7 +21,10 @@ String chatError(BuildContext context, AppFailure failure) {
       9451 => l.chatPlanRequired,
       9452 => l.chatNotAllowed,
       9453 => l.chatUnavailable,
-      9454 => l.chatInvalid,
+      9454 || 9458 || 9459 => l.chatInvalid,
+      9460 => l.chatMessageMissing,
+      9461 || 9462 || 9463 || 9466 => l.chatNotAllowed,
+      9464 || 9465 => l.chatGroupError,
       9455 => l.chatRateLimit,
       9457 => l.chatReadOnly,
       _ => l.chatConnectionError,
@@ -73,8 +79,10 @@ PreferredSizeWidget chatConversationAppBar(
   BuildContext context, {
   String? name,
   String? avatar,
+  List<Widget>? actions,
 }) => nexLingoAppBar(
   context,
+  actions: actions,
   centerTitle: false,
   toolbarHeight: MediaQuery.textScalerOf(context).scale(27) + 24 < 56
       ? 56
@@ -110,17 +118,40 @@ PreferredSizeWidget chatConversationAppBar(
   ),
 );
 
+Future<bool?> showChatAttachmentPicker(BuildContext context) =>
+    showNexLingoBottomSheet<bool>(
+      context: context,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.image_outlined),
+              title: Text(sheet.l10n.chatImage),
+              onTap: () => Navigator.pop(sheet, false),
+            ),
+            ListTile(
+              leading: const Icon(Icons.attach_file),
+              title: Text(sheet.l10n.chatFile),
+              onTap: () => Navigator.pop(sheet, true),
+            ),
+          ],
+        ),
+      ),
+    );
+
 class ChatComposer extends StatelessWidget {
   const ChatComposer({
     required this.controller,
     required this.enabled,
+    this.hasAttachment = false,
     this.onAttach,
     this.onSend,
     super.key,
   });
 
   final TextEditingController controller;
-  final bool enabled;
+  final bool enabled, hasAttachment;
   final VoidCallback? onAttach, onSend;
 
   @override
@@ -185,8 +216,10 @@ class ChatComposer extends StatelessWidget {
                     tooltip: l.chatSend,
                     onPressed:
                         enabled &&
-                            value.text.trim().isNotEmpty &&
-                            validChatContent(value.text)
+                            validChatContent(
+                              value.text,
+                              hasImage: hasAttachment,
+                            )
                         ? onSend
                         : null,
                     color: colors.primary,
@@ -211,6 +244,7 @@ class ChatMessageBubble extends StatelessWidget {
     this.onLongPress,
     this.senderName,
     this.senderAvatar,
+    this.onReplyTap,
     this.showStatus = true,
     super.key,
   });
@@ -218,11 +252,23 @@ class ChatMessageBubble extends StatelessWidget {
   final bool read;
   final bool showStatus;
   final VoidCallback onRetry, onCancelUpload;
-  final VoidCallback? onLongPress;
+  final VoidCallback? onLongPress, onReplyTap;
   final String? senderName, senderAvatar;
   @override
   Widget build(BuildContext context) {
     final l = context.l10n, m = message, colors = Theme.of(context).colorScheme;
+    if (m.isSystem) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Text(
+          m.content ?? '',
+          textAlign: TextAlign.center,
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+        ),
+      );
+    }
     final status = m.delivery == ChatDelivery.sending
         ? l.chatSending
         : m.delivery == ChatDelivery.failed
@@ -276,6 +322,38 @@ class ChatMessageBubble extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                   ],
+                  if (m.replyTo case final reply?)
+                    InkWell(
+                      onTap: onReplyTap,
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        margin: const EdgeInsets.only(bottom: 6),
+                        decoration: BoxDecoration(
+                          color: colors.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              reply.sender ?? l.chatReply,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(color: colors.primary),
+                            ),
+                            Text(
+                              reply.deleted
+                                  ? l.chatDeleted
+                                  : reply.text ?? l.chatImage,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   if (m.deleted)
                     Text(
                       l.chatDeleted,
@@ -286,26 +364,31 @@ class ChatMessageBubble extends StatelessWidget {
                     ),
                   if (!m.deleted &&
                       (m.attachmentUrl != null || m.localImage != null)) ...[
-                    _AttachmentPreviewLink(
-                      message: m,
-                      child: SizedBox(
-                        width: 220,
-                        height: 160,
-                        child: m.attachmentUrl != null
-                            ? AppNetworkImage(
-                                url: m.attachmentUrl,
-                                semanticLabel: l.chatImage,
-                                borderRadius: BorderRadius.circular(8),
-                              )
-                            : Image.memory(
-                                m.localImage!.bytes,
-                                fit: BoxFit.cover,
-                                cacheWidth: 440,
-                                errorBuilder: (_, _, _) =>
-                                    const Icon(Icons.broken_image_outlined),
-                              ),
+                    if (m.localImage?.isImage == false ||
+                        (m.attachmentType != null &&
+                            m.attachmentType != 'IMAGE'))
+                      ChatFileLink(message: m)
+                    else
+                      _AttachmentPreviewLink(
+                        message: m,
+                        child: SizedBox(
+                          width: 220,
+                          height: 160,
+                          child: m.attachmentUrl != null
+                              ? AppNetworkImage(
+                                  url: m.attachmentUrl,
+                                  semanticLabel: l.chatImage,
+                                  borderRadius: BorderRadius.circular(8),
+                                )
+                              : Image.memory(
+                                  m.localImage!.bytes,
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 440,
+                                  errorBuilder: (_, _, _) =>
+                                      const Icon(Icons.broken_image_outlined),
+                                ),
+                        ),
                       ),
-                    ),
                     if (m.delivery == ChatDelivery.sending &&
                         m.attachmentUrl == null)
                       Row(
@@ -416,6 +499,40 @@ class ChatMessageBubble extends StatelessWidget {
             ),
     );
   }
+}
+
+class ChatFileLink extends StatelessWidget {
+  const ChatFileLink({required this.message, super.key});
+  final ChatMessage message;
+
+  Future<void> _open(BuildContext context) async {
+    final uri = Uri.tryParse(message.attachmentUrl ?? '');
+    try {
+      if (uri != null &&
+          uri.scheme == 'https' &&
+          uri.host.isNotEmpty &&
+          uri.userInfo.isEmpty &&
+          await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        return;
+      }
+    } on Exception {
+      // The device may have no handler for an attachment.
+    }
+    if (context.mounted) {
+      AppNotification.showError(message: context.l10n.chatFileError);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+    onPressed: message.attachmentUrl == null ? null : () => _open(context),
+    icon: const Icon(Icons.attach_file),
+    label: Text(
+      message.attachmentName ?? context.l10n.chatFile,
+      maxLines: 3,
+      overflow: TextOverflow.ellipsis,
+    ),
+  );
 }
 
 final class _AttachmentPreviewLink extends StatelessWidget {

@@ -13,6 +13,28 @@ import 'chat_fakes.dart';
 
 void main() {
   test(
+    'former subscribers may open history only when the chat API permits it',
+    () async {
+      final repository = ChatFake()..allowHistory = true;
+      final realtime = ChatRealtimeFake();
+      final billing = FakeBillingRepository([])
+        ..plan = BillingPlan.values.firstWhere((p) => p != BillingPlan.proMax);
+      final inbox = ChatInboxCubit(repository, realtime, billing: billing)
+        ..bind('56', role: 'STUDENT');
+      expect(inbox.canCreateGroup, isFalse);
+      expect((await inbox.canOpenInbox()).dataOrNull, isTrue);
+      expect((await inbox.canEnter()).dataOrNull, isFalse);
+      repository.allowHistory = false;
+      expect((await inbox.canOpenInbox()).dataOrNull, isFalse);
+      inbox.bind('77', role: 'TEACHER');
+      expect(inbox.canCreateGroup, isTrue);
+      expect((await inbox.canOpenInbox()).dataOrNull, isTrue);
+      await inbox.close();
+      await realtime.dispose();
+    },
+  );
+
+  test(
     'clear handles duplicates, failure and a stale page without removing contacts',
     () async {
       final repository = ChatFake()..pendingClear = Completer();

@@ -200,6 +200,69 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewV2Done => 'Done';
 
   @override
+  String get chatGroup => 'Group';
+
+  @override
+  String get chatCreateGroup => 'Create group';
+
+  @override
+  String get chatGroupName => 'Group name';
+
+  @override
+  String get chatGroupError => 'Check the group name and selected members.';
+
+  @override
+  String get chatAddMembers => 'Add members';
+
+  @override
+  String get chatMembers => 'Group members';
+
+  @override
+  String get chatAdmin => 'Group admin';
+
+  @override
+  String get chatLeave => 'Leave group';
+
+  @override
+  String get chatRemoveMember => 'Remove from group';
+
+  @override
+  String get chatRename => 'Rename group';
+
+  @override
+  String get chatAvatar => 'Change group photo';
+
+  @override
+  String get chatRemoveAvatar => 'Remove group photo';
+
+  @override
+  String get chatReply => 'Reply';
+
+  @override
+  String get chatSearch => 'Search messages';
+
+  @override
+  String get chatNoResults => 'No matching messages';
+
+  @override
+  String get chatMessageMissing => 'Message unavailable';
+
+  @override
+  String get chatFile => 'Document, image, MP3 or MP4';
+
+  @override
+  String get chatFileError => 'Could not open this file.';
+
+  @override
+  String get chatRemoveAttachment => 'Remove attachment';
+
+  @override
+  String get chatGroupMinimum => 'Choose at least two members';
+
+  @override
+  String get chatContext => 'Conversation context';
+
+  @override
   String get chatTitle => 'Messages';
 
   @override
@@ -277,7 +340,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatSend => 'Send message';
 
   @override
-  String get chatAttach => 'Attach image';
+  String get chatAttach => 'Attach';
 
   @override
   String get chatRemoveImage => 'Remove image';
@@ -356,7 +419,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatInvalid =>
-      'Enter a message up to 2,000 characters or choose an image up to 5 MB.';
+      'Enter up to 2,000 characters or attach an image, document, MP3 or MP4 up to 25 MB.';
 
   @override
   String get chatRateLimit =>
