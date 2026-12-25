@@ -446,6 +446,132 @@ abstract class AppLocalizations {
   /// **'Done'**
   String get reviewV2Done;
 
+  /// No description provided for @chatGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get chatGroup;
+
+  /// No description provided for @chatCreateGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Create group'**
+  String get chatCreateGroup;
+
+  /// No description provided for @chatGroupName.
+  ///
+  /// In en, this message translates to:
+  /// **'Group name'**
+  String get chatGroupName;
+
+  /// No description provided for @chatGroupError.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the group name and selected members.'**
+  String get chatGroupError;
+
+  /// No description provided for @chatAddMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Add members'**
+  String get chatAddMembers;
+
+  /// No description provided for @chatMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Group members'**
+  String get chatMembers;
+
+  /// No description provided for @chatAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Group admin'**
+  String get chatAdmin;
+
+  /// No description provided for @chatLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave group'**
+  String get chatLeave;
+
+  /// No description provided for @chatRemoveMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from group'**
+  String get chatRemoveMember;
+
+  /// No description provided for @chatRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename group'**
+  String get chatRename;
+
+  /// No description provided for @chatAvatar.
+  ///
+  /// In en, this message translates to:
+  /// **'Change group photo'**
+  String get chatAvatar;
+
+  /// No description provided for @chatRemoveAvatar.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove group photo'**
+  String get chatRemoveAvatar;
+
+  /// No description provided for @chatReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get chatReply;
+
+  /// No description provided for @chatSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search messages'**
+  String get chatSearch;
+
+  /// No description provided for @chatNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching messages'**
+  String get chatNoResults;
+
+  /// No description provided for @chatMessageMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Message unavailable'**
+  String get chatMessageMissing;
+
+  /// No description provided for @chatFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Document, image, MP3 or MP4'**
+  String get chatFile;
+
+  /// No description provided for @chatFileError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open this file.'**
+  String get chatFileError;
+
+  /// No description provided for @chatRemoveAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove attachment'**
+  String get chatRemoveAttachment;
+
+  /// No description provided for @chatGroupMinimum.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least two members'**
+  String get chatGroupMinimum;
+
+  /// No description provided for @chatContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation context'**
+  String get chatContext;
+
   /// No description provided for @chatTitle.
   ///
   /// In en, this message translates to:
@@ -587,7 +713,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatAttach.
   ///
   /// In en, this message translates to:
-  /// **'Attach image'**
+  /// **'Attach'**
   String get chatAttach;
 
   /// No description provided for @chatRemoveImage.
@@ -731,7 +857,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatInvalid.
   ///
   /// In en, this message translates to:
-  /// **'Enter a message up to 2,000 characters or choose an image up to 5 MB.'**
+  /// **'Enter up to 2,000 characters or attach an image, document, MP3 or MP4 up to 25 MB.'**
   String get chatInvalid;
 
   /// No description provided for @chatRateLimit.

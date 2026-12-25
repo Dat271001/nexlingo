@@ -24,6 +24,86 @@ const _course = StudentCourse(
 
 void main() {
   setUpAll(() => loadNavigationCaptureFonts(force: true));
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('enrolled cards reserve missing fields at scale $scale', (
+      tester,
+    ) async {
+      final courses = [
+        StudentCourse(
+          id: 1,
+          name: 'A long English course title that wraps across several lines',
+          active: true,
+          teacherName: 'John Smith',
+          cefr: 'B2',
+          thumbnailUrl: 'https://example.com/course.png',
+          startDate: DateTime(2026, 1, 1),
+          endDate: DateTime(2026, 12, 31),
+        ),
+        const StudentCourse(
+          id: 2,
+          name: 'Short',
+          active: true,
+          status: '',
+          teacherName: '  ',
+        ),
+        StudentCourse(
+          id: 3,
+          name: 'No teacher',
+          active: true,
+          cefr: 'A1',
+          startDate: DateTime(2026, 1, 1),
+        ),
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: navigationCaptureTheme(AppTheme.light(), force: true),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: SingleChildScrollView(
+                child: SizedBox(
+                  width: 260,
+                  child: Column(
+                    children: [
+                      for (final course in courses)
+                        EnrolledCourseItem(course: course, onTap: () {}),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final cards = find.byType(EnrolledCourseItem);
+      double top(int index, Finder child) =>
+          tester
+              .getTopLeft(find.descendant(of: cards.at(index), matching: child))
+              .dy -
+          tester.getTopLeft(cards.at(index)).dy;
+      for (final i in [1, 2]) {
+        expect(tester.getSize(cards.at(i)), tester.getSize(cards.first));
+        expect(
+          top(i, find.byType(Divider)),
+          closeTo(top(0, find.byType(Divider)), .01),
+        );
+      }
+      final calendar = find.byIcon(Icons.calendar_today_outlined);
+      expect(top(2, calendar), closeTo(top(0, calendar), .01));
+      expect(
+        find.descendant(of: cards.at(1), matching: calendar),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: cards.at(1), matching: find.byType(Text)),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
   for (final (width, scale, language, dark) in [
     (390.0, 1.0, 'vi', false),
     (320.0, 1.0, 'vi', false),

@@ -13,8 +13,9 @@ enum _Action { edit, delete, report }
 Future<void> showChatMessageActions(
   BuildContext context,
   ChatDetailCubit cubit,
-  ChatMessage message,
-) async {
+  ChatMessage message, {
+  required ValueChanged<ChatMessage> onReply,
+}) async {
   if (!message.actionable || cubit.isClosed) return;
   final l = context.l10n;
   final own = message.senderId == cubit.userId;
@@ -29,6 +30,22 @@ Future<void> showChatMessageActions(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (cubit.state.conversation?.canSend == true)
+                ListTile(
+                  leading: const Icon(Icons.reply),
+                  title: Text(l.chatReply),
+                  onTap: () {
+                    Navigator.pop(sheet);
+                    final current = cubit.state.messages
+                        .where((m) => m.id == message.id)
+                        .firstOrNull;
+                    if (current != null &&
+                        current.actionable &&
+                        !cubit.isClosed) {
+                      onReply(current);
+                    }
+                  },
+                ),
               if (own && cubit.state.conversation?.canSend == true)
                 ListTile(
                   leading: const Icon(Icons.edit_outlined),
